@@ -246,7 +246,9 @@ RowLayout {
         glyph: root.loading ? "✕" : ""
         bridge: root.bridge
         tip: root.loading ? "Stop" : "Reload"
+        altClick: true
         onClicked: root.loading ? root.stopRequested() : root.reloadRequested()
+        onAltClicked: root.reloadIgnoringCacheRequested()
     }
 
     NavButton {
