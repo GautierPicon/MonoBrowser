@@ -77,23 +77,23 @@ Window {
     readonly property var zoomHud: chrome.zoomHud
     readonly property Item contentArea: chrome.contentArea
 
-    Shortcut { sequences: ["Meta+T"]; onActivated: tabManager.addTab() }
-    Shortcut { sequences: ["Meta+W"]; onActivated: tabManager.closeTab(tabManager.currentIndex) }
-    Shortcut { sequences: ["Meta+L"]; onActivated: tabManager.focusAddress() }
-    Shortcut { sequences: ["Meta+Comma"]; onActivated: tabManager.openAbout("settings") }
-    Shortcut { sequences: ["Meta+R"]; onActivated: tabManager.reloadCurrent() }
-    Shortcut { sequences: ["Meta+Alt+Left"]; onActivated: tabManager.cycleTab(-1) }
-    Shortcut { sequences: ["Meta+Alt+Right"]; onActivated: tabManager.cycleTab(1) }
-    Shortcut { sequences: ["Meta+Shift+P"]; onActivated: window.togglePip() }
-    Shortcut { sequences: ["Meta+Shift+M"]; onActivated: tabManager.toggleTabMute(tabManager.currentIndex) }
+    Shortcut { sequences: ["Ctrl+T"]; onActivated: tabManager.addTab() }
+    Shortcut { sequences: ["Ctrl+W"]; onActivated: tabManager.closeTab(tabManager.currentIndex) }
+    Shortcut { sequences: ["Ctrl+L"]; onActivated: tabManager.focusAddress() }
+    Shortcut { sequences: ["Ctrl+,"]; onActivated: tabManager.openAbout("settings") }
+    Shortcut { sequences: ["Ctrl+R"]; onActivated: tabManager.reloadCurrent() }
+    Shortcut { sequences: ["Ctrl+Alt+Left"]; onActivated: tabManager.cycleTab(-1) }
+    Shortcut { sequences: ["Ctrl+Alt+Right"]; onActivated: tabManager.cycleTab(1) }
+    Shortcut { sequences: ["Ctrl+Shift+P"]; onActivated: window.togglePip() }
+    Shortcut { sequences: ["Ctrl+Shift+M"]; onActivated: tabManager.toggleTabMute(tabManager.currentIndex) }
     Shortcut { sequences: ["Escape"]; onActivated: if (window.findBar.visible) window.findBar.close(); else if (window.currentView) window.currentView.stop() }
-    Shortcut { sequences: ["Meta+F"]; onActivated: window.findBar.toggle() }
-    Shortcut { sequences: ["Meta+Shift+BracketLeft"]; onActivated: tabManager.cycleTab(-1) }
-    Shortcut { sequences: ["Meta+Shift+BracketRight"]; onActivated: tabManager.cycleTab(1) }
-    Shortcut { sequences: ["Meta+Shift+T"]; onActivated: tabManager.reopenClosedTab() }
-    Shortcut { sequences: ["Meta+=", "Meta+Plus"]; onActivated: tabManager.zoomChange(0.1) }
-    Shortcut { sequences: ["Meta+-", "Meta+Minus"]; onActivated: tabManager.zoomChange(-0.1) }
-    Shortcut { sequences: ["Meta+0"]; onActivated: tabManager.zoomReset() }
+    Shortcut { sequences: ["Ctrl+F"]; onActivated: window.findBar.toggle() }
+    Shortcut { sequences: ["Ctrl+Shift+["]; onActivated: tabManager.cycleTab(-1) }
+    Shortcut { sequences: ["Ctrl+Shift+]"]; onActivated: tabManager.cycleTab(1) }
+    Shortcut { sequences: ["Ctrl+Shift+T"]; onActivated: tabManager.reopenClosedTab() }
+    Shortcut { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: tabManager.zoomChange(0.1) }
+    Shortcut { sequences: ["Ctrl+-"]; onActivated: tabManager.zoomChange(-0.1) }
+    Shortcut { sequences: ["Ctrl+0"]; onActivated: tabManager.zoomReset() }
 
     Connections {
         target: window.bridge
