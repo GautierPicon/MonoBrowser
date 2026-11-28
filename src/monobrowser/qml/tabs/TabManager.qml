@@ -65,6 +65,14 @@ Item {
         }
     }
 
+    function handleFullScreenRequest(view, request) {
+        if (!windowRef) {
+            request.reject()
+            return
+        }
+        windowRef.handleFullScreenRequest(view, request)
+    }
+
     function restoreSessionOrNewTab() {
         sessionController.restoreSessionOrNewTab()
     }

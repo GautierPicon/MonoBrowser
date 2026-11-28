@@ -16,8 +16,10 @@ WebEngineView {
     signal progressChanged()
     signal popupRequested()
     signal hoveredLink(string target)
+    signal webFullScreenRequested(var request)
 
     settings.playbackRequiresUserGesture: false
+    settings.fullScreenSupportEnabled: true
     settings.unknownUrlSchemePolicy: WebEngineSettings.UnknownUrlSchemePolicy.AllowAllUnknownUrlSchemes
 
     focus: true
@@ -46,6 +48,7 @@ WebEngineView {
     }
     onLoadProgressChanged: progressChanged()
     onLinkHovered: function (url) { hoveredLink(url.toString()) }
+    onFullScreenRequested: function (request) { webFullScreenRequested(request) }
 
     onCertificateError: function (error) {
         certificateError = true

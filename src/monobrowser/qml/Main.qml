@@ -1,4 +1,5 @@
 import QtQuick
+import QtWebEngine
 import "chrome"
 import "pip"
 import "tabs"
@@ -18,6 +19,14 @@ Window {
 
     property var bridge: null
 
+    property bool webFullScreen: false
+    property bool windowFullScreen: false
+    property var fullScreenView: null
+    property int visibilityBeforeWindowFullScreen: Window.Windowed
+    property int visibilityBeforeWebFullScreen: Window.Windowed
+
+    readonly property bool fullScreenActive: visibility === Window.FullScreen
+    readonly property bool chromeHidden: chrome.chromeHidden
     readonly property var views: tabManager.views
     readonly property int currentIndex: tabManager.currentIndex
     readonly property var currentView: tabManager.currentView
@@ -39,6 +48,60 @@ Window {
             showNormal()
         else
             showMaximized()
+    }
+
+    function refreshProgress() {
+        if (tabManager.currentView)
+            tabManager.updateProgress(tabManager.currentView)
+        else
+            chrome.loadingBar.visible = false
+    }
+
+    function applyVisibility(value) {
+        if (value === Window.Maximized)
+            showMaximized()
+        else if (value === Window.FullScreen)
+            showFullScreen()
+        else
+            showNormal()
+    }
+
+    function handleFullScreenRequest(view, request) {
+        if (request.toggleOn) {
+            if (view !== currentView || pipController.pipView !== null || webFullScreen) {
+                request.reject()
+                return
+            }
+            visibilityBeforeWebFullScreen = visibility
+            webFullScreen = true
+            fullScreenView = view
+            if (visibility !== Window.FullScreen)
+                showFullScreen()
+            chrome.chromeHidden = true
+            request.accept()
+            return
+        }
+        exitWebFullScreen(view, "request")
+        request.accept()
+    }
+
+    function exitWebFullScreen(view, source) {
+        if (!webFullScreen || (view !== null && view !== fullScreenView))
+            return
+        var target = fullScreenView
+        webFullScreen = false
+        fullScreenView = null
+        if (target) {
+            if (source === "system")
+                target.fullScreenCancelled()
+            else if (source === "action")
+                target.triggerWebAction(WebEngineView.ExitFullScreen)
+        }
+        applyVisibility(visibilityBeforeWebFullScreen)
+        if (!windowFullScreen) {
+            chrome.chromeHidden = false
+            refreshProgress()
+        }
     }
 
     BrowserChrome {

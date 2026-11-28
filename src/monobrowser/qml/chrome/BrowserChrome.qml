@@ -13,6 +13,7 @@ Item {
     property bool pipActive: false
     property bool pipDetached: false
     property bool canPip: false
+    property bool chromeHidden: false
     property var pipSnapshot: null
     property rect pipVideoFrac: Qt.rect(0, 0, 1, 1)
     property var swipeView: null
@@ -39,6 +40,13 @@ Item {
     signal stopRequested()
     signal pipRequested()
     signal faviconError(int index)
+
+    Binding { target: tabstripRow; property: "visible"; when: root.chromeHidden; value: false }
+    Binding { target: toolbarRow; property: "visible"; when: root.chromeHidden; value: false }
+    Binding { target: loadingBarItem; property: "visible"; when: root.chromeHidden; value: false }
+    Binding { target: findBarItem; property: "visible"; when: root.chromeHidden; value: false }
+    Binding { target: linkBarItem; property: "visible"; when: root.chromeHidden; value: false }
+    Binding { target: downloadCenterItem; property: "visible"; when: root.chromeHidden; value: false }
 
     Column {
         anchors.fill: parent
@@ -127,7 +135,10 @@ Item {
         Item {
             id: contentAreaItem
             width: parent.width
-            height: parent.height - tabstripRow.height - toolbarRow.height - loadingBarItem.implicitHeight
+            height: parent.height
+                    - (tabstripRow.visible ? tabstripRow.height : 0)
+                    - (toolbarRow.visible ? toolbarRow.height : 0)
+                    - (loadingBarItem.visible ? loadingBarItem.implicitHeight : 0)
             clip: true
 
             Item {

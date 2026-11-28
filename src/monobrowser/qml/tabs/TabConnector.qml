@@ -16,6 +16,9 @@ QtObject {
             if (index >= 0)
                 view.openPending(host.views[index])
         })
+        view.webFullScreenRequested.connect(function (request) {
+            host.handleFullScreenRequest(view, request)
+        })
         view.recentlyAudibleChanged.connect(function () {
             host.setRole(view.tabIndex, "audible", view.recentlyAudible)
             host.updateLifecycle(view)
