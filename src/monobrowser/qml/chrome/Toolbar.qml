@@ -28,6 +28,7 @@ RowLayout {
     signal backRequested()
     signal forwardRequested()
     signal reloadRequested()
+    signal reloadIgnoringCacheRequested()
     signal stopRequested()
     signal addressSubmitted(string text)
     signal pipRequested()

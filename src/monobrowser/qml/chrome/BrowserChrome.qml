@@ -35,6 +35,7 @@ Item {
     signal backRequested()
     signal forwardRequested()
     signal reloadRequested()
+    signal reloadIgnoringCacheRequested()
     signal stopRequested()
     signal pipRequested()
     signal faviconError(int index)
@@ -100,6 +101,7 @@ Item {
                 onBackRequested: root.backRequested()
                 onForwardRequested: root.forwardRequested()
                 onReloadRequested: root.reloadRequested()
+                onReloadIgnoringCacheRequested: root.reloadIgnoringCacheRequested()
                 onStopRequested: root.stopRequested()
                 onPipRequested: root.pipRequested()
                 onAddressSubmitted: function (text) { root.addressSubmitted(text) }

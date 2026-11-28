@@ -400,7 +400,7 @@ Item {
             target.url = bridge.resolveAddress(text)
     }
 
-    function reloadCurrent() {
+    function reloadCurrent(bypassCache) {
         var view = currentView
         if (!view)
             return
@@ -408,6 +408,8 @@ Item {
         if (url === "about:settings" || url === "about:version"
                 || url === "about:history" || url === "about:newtab")
             loadAbout(view, url.substring(6))
+        else if (bypassCache)
+            view.reloadAndBypassCache()
         else
             view.reload()
     }

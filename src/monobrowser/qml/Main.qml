@@ -30,6 +30,7 @@ Window {
     function updateVisibility() { tabManager.updateVisibility() }
     function updateLifecycle(view) { tabManager.updateLifecycle(view) }
     function reopenClosedTab() { tabManager.reopenClosedTab() }
+    function reloadIgnoringCache() { tabManager.reloadCurrent(true) }
     function openAbout(kind) { tabManager.openAbout(kind) }
     function togglePip() { pipController.togglePip() }
 
@@ -66,6 +67,7 @@ Window {
         onBackRequested: if (window.currentView) window.currentView.goBack()
         onForwardRequested: if (window.currentView) window.currentView.goForward()
         onReloadRequested: tabManager.reloadCurrent()
+        onReloadIgnoringCacheRequested: window.reloadIgnoringCache()
         onStopRequested: if (window.currentView) window.currentView.stop()
         onPipRequested: window.togglePip()
     }
@@ -82,6 +84,7 @@ Window {
     Shortcut { sequences: ["Ctrl+L"]; onActivated: tabManager.focusAddress() }
     Shortcut { sequences: ["Ctrl+,"]; onActivated: tabManager.openAbout("settings") }
     Shortcut { sequences: ["Ctrl+R"]; onActivated: tabManager.reloadCurrent() }
+    Shortcut { sequences: ["Ctrl+Shift+R"]; onActivated: window.reloadIgnoringCache() }
     Shortcut { sequences: ["Ctrl+Alt+Left"]; onActivated: tabManager.cycleTab(-1) }
     Shortcut { sequences: ["Ctrl+Alt+Right"]; onActivated: tabManager.cycleTab(1) }
     Shortcut { sequences: ["Ctrl+Shift+P"]; onActivated: window.togglePip() }

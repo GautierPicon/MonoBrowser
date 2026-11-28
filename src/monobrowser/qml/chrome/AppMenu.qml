@@ -135,6 +135,11 @@ Item {
             onTriggered: root.windowRef.reopenClosedTab()
         }
         Entry {
+            text: "Reload Ignoring Cache"
+            shortcut: "⌘⇧R"
+            onTriggered: root.windowRef.reloadIgnoringCache()
+        }
+        Entry {
             text: root.pipActive ? "Exit Picture in Picture" : "Picture in Picture"
             shortcut: "⌘⇧P"
             onTriggered: root.windowRef.togglePip()
