@@ -145,6 +145,12 @@ Item {
             onTriggered: root.windowRef.togglePip()
         }
         Entry {
+            text: root.windowRef !== null && root.windowRef.fullScreenActive
+                  ? "Exit Full Screen" : "Enter Full Screen"
+            shortcut: "⌃⌘F"
+            onTriggered: root.windowRef.toggleFullScreen()
+        }
+        Entry {
             text: "History"
             onTriggered: root.windowRef.openAbout("history")
         }

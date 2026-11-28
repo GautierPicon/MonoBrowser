@@ -66,6 +66,35 @@ Window {
             showNormal()
     }
 
+    function enterWindowFullScreen() {
+        if (visibility === Window.FullScreen)
+            return
+        visibilityBeforeWindowFullScreen = visibility
+        windowFullScreen = true
+        chrome.chromeHidden = true
+        showFullScreen()
+    }
+
+    function exitWindowFullScreen() {
+        if (!windowFullScreen)
+            return
+        windowFullScreen = false
+        applyVisibility(visibilityBeforeWindowFullScreen)
+        chrome.chromeHidden = false
+        refreshProgress()
+    }
+
+    function toggleFullScreen() {
+        if (webFullScreen) {
+            exitWebFullScreen(null, "action")
+            return
+        }
+        if (visibility === Window.FullScreen)
+            exitWindowFullScreen()
+        else
+            enterWindowFullScreen()
+    }
+
     function handleFullScreenRequest(view, request) {
         if (request.toggleOn) {
             if (view !== currentView || pipController.pipView !== null || webFullScreen) {
@@ -152,8 +181,21 @@ Window {
     Shortcut { sequences: ["Ctrl+Alt+Right"]; onActivated: tabManager.cycleTab(1) }
     Shortcut { sequences: ["Ctrl+Shift+P"]; onActivated: window.togglePip() }
     Shortcut { sequences: ["Ctrl+Shift+M"]; onActivated: tabManager.toggleTabMute(tabManager.currentIndex) }
-    Shortcut { sequences: ["Escape"]; onActivated: if (window.findBar.visible) window.findBar.close(); else if (window.currentView) window.currentView.stop() }
+    Shortcut {
+        sequences: ["Escape"]
+        onActivated: {
+            if (window.findBar.visible)
+                window.findBar.close()
+            else if (window.webFullScreen)
+                window.exitWebFullScreen(null, "action")
+            else if (window.visibility === Window.FullScreen)
+                window.toggleFullScreen()
+            else if (window.currentView)
+                window.currentView.stop()
+        }
+    }
     Shortcut { sequences: ["Ctrl+F"]; onActivated: window.findBar.toggle() }
+    Shortcut { sequences: ["Ctrl+Meta+F", "F11"]; onActivated: window.toggleFullScreen() }
     Shortcut { sequences: ["Ctrl+Shift+["]; onActivated: tabManager.cycleTab(-1) }
     Shortcut { sequences: ["Ctrl+Shift+]"]; onActivated: tabManager.cycleTab(1) }
     Shortcut { sequences: ["Ctrl+Shift+T"]; onActivated: tabManager.reopenClosedTab() }
@@ -207,6 +249,15 @@ Window {
     }
 
     onActiveChanged: pipController.updatePipAvailability()
+    onVisibilityChanged: function (value) {
+        if (webFullScreen && value !== Window.FullScreen)
+            exitWebFullScreen(null, "system")
+        else if (windowFullScreen && !webFullScreen && value !== Window.FullScreen) {
+            windowFullScreen = false
+            chrome.chromeHidden = false
+            refreshProgress()
+        }
+    }
     onClosing: {
         pipController.exitPip()
         tabManager.saveSessionState()
