@@ -70,6 +70,22 @@ def test_request_suggestions_is_gated(
     assert len(manager.calls) == 1
 
 
+def test_popup_slots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = QSettings(str(tmp_path / "session.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(session, "_SETTINGS", settings)
+    bridge = Bridge()
+
+    assert bridge.popupBlocking is True
+    assert bridge.popupHost("https://Example.com/page") == "example.com"
+    assert bridge.popupAllowed("https://example.com/page") is False
+    bridge.setPopupAllowed("https://example.com/page")
+    assert bridge.popupAllowed("https://example.com/page") is True
+    bridge.removePopupHost("example.com")
+    assert bridge.popupAllowed("https://example.com/page") is False
+    setattr(bridge, "popupBlocking", False)
+    assert bridge.popupBlocking is False
+
+
 def test_permission_slots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = QSettings(str(tmp_path / "session.ini"), QSettings.Format.IniFormat)
     monkeypatch.setattr(session, "_SETTINGS", settings)

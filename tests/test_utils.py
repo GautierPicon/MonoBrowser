@@ -335,3 +335,15 @@ def test_unique_download_path_strips_directories_and_blank(tmp_path: Path) -> No
     assert utils.unique_download_path(tmp_path, "/etc/passwd") == tmp_path / "passwd"
     assert utils.unique_download_path(tmp_path, "") == tmp_path / "download"
     assert utils.unique_download_path(tmp_path, "   ") == tmp_path / "download"
+
+
+def test_popup_internal_routes() -> None:
+    assert utils.internal_url_action(
+        "https://monobrowser.internal/set-popup-blocking?toggle"
+    ) == ("set-popup-blocking", "toggle")
+    assert utils.internal_url_action(
+        "https://monobrowser.internal/remove-popup-host?host=example.com"
+    ) == ("remove-popup-host", "example.com")
+    assert utils.internal_url_action(
+        "https://monobrowser.internal/remove-popup-host?host="
+    ) == ("", "")

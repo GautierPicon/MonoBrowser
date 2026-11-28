@@ -57,7 +57,7 @@ def test_selected_segment_icon_is_inverted() -> None:
 def test_settings_uses_uniform_controls() -> None:
     html = about_pages.settings_html("google")
     assert 'class="option' not in html
-    assert html.count('<a class="switch') == 6
+    assert html.count('<a class="switch') == 7
     assert html.count('role="radiogroup"') == 2
     assert 'id="restore-switch"' in html
     assert 'id="cosmetic-rules-switch"' in html

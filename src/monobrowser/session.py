@@ -14,6 +14,8 @@ ADBLOCK_COSMETIC_KEY = "adblock_cosmetic"
 COSMETIC_RULES_KEY = "cosmetic_rules_enabled"
 ANTITRACK_KEY = "antitrack_enabled"
 SUGGESTIONS_KEY = "search_suggestions"
+POPUP_BLOCKING_KEY = "popup_blocking"
+POPUP_HOSTS_KEY = "popup_allowed_hosts"
 PERMISSIONS_KEY = "permissions"
 PERMISSION_LABELS: dict[int, str] = {
     1: "Microphone",
@@ -150,6 +152,45 @@ def suggestions_enabled() -> bool:
 
 def set_suggestions_enabled(enabled: bool) -> None:
     _SETTINGS.setValue(SUGGESTIONS_KEY, bool(enabled))
+
+
+def popup_blocking_enabled() -> bool:
+    return _bool_flag(_SETTINGS.value(POPUP_BLOCKING_KEY, True), True)
+
+
+def set_popup_blocking(enabled: bool) -> None:
+    _SETTINGS.setValue(POPUP_BLOCKING_KEY, bool(enabled))
+
+
+def popup_allowed_hosts() -> list[str]:
+    try:
+        raw: Any = _SETTINGS.value(POPUP_HOSTS_KEY, None)
+        if not isinstance(raw, str) or not raw.strip():
+            return []
+        value = json.loads(raw)
+        if not isinstance(value, list):
+            return []
+        hosts: list[str] = []
+        for item in value:
+            if isinstance(item, str) and item and item not in hosts:
+                hosts.append(item.lower())
+        return hosts[:200]
+    except Exception:
+        return []
+
+
+def is_popup_allowed(host: str) -> bool:
+    return bool(host) and host.lower() in popup_allowed_hosts()
+
+
+def set_popup_allowed(host: str, allowed: bool = True) -> None:
+    host = host.strip().lower()
+    if not host:
+        return
+    hosts = [item for item in popup_allowed_hosts() if item != host]
+    if allowed:
+        hosts.append(host)
+    _SETTINGS.setValue(POPUP_HOSTS_KEY, json.dumps(hosts[:200]))
 
 
 def _clean_permissions(value: Any) -> list[dict[str, Any]]:

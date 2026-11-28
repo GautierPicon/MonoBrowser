@@ -195,6 +195,38 @@ def test_theme_mode_invalid_falls_back_to_system(store: QSettings) -> None:
     assert session.theme_mode() == "system"
 
 
+def test_popup_blocking_defaults_to_true(store: QSettings) -> None:
+    assert session.popup_blocking_enabled() is True
+
+
+def test_popup_blocking_roundtrip(store: QSettings) -> None:
+    session.set_popup_blocking(False)
+    assert session.popup_blocking_enabled() is False
+    session.set_popup_blocking(True)
+    assert session.popup_blocking_enabled() is True
+
+
+def test_popup_allowed_hosts_roundtrip(store: QSettings) -> None:
+    assert session.popup_allowed_hosts() == []
+    session.set_popup_allowed("Example.COM")
+    session.set_popup_allowed("example.com")
+    session.set_popup_allowed("other.example")
+    assert session.popup_allowed_hosts() == ["example.com", "other.example"]
+    assert session.is_popup_allowed("EXAMPLE.com") is True
+    session.set_popup_allowed("example.com", False)
+    assert session.popup_allowed_hosts() == ["other.example"]
+    assert session.is_popup_allowed("example.com") is False
+
+
+def test_popup_allowed_hosts_ignore_invalid_entries(store: QSettings) -> None:
+    store.setValue(
+        session.POPUP_HOSTS_KEY, json.dumps(["a.example", 3, "", "a.example"])
+    )
+    assert session.popup_allowed_hosts() == ["a.example"]
+    store.setValue(session.POPUP_HOSTS_KEY, "{not json")
+    assert session.popup_allowed_hosts() == []
+
+
 def test_permission_decision_defaults_to_none(store: QSettings) -> None:
     assert session.permission_decisions() == []
     assert session.permission_decision("https://example.com", 8) is None

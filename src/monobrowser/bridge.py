@@ -29,6 +29,7 @@ class Bridge(QObject):
     cosmeticRulesEnabledChanged = pyqtSignal()
     antitrackEnabledChanged = pyqtSignal()
     suggestionsEnabledChanged = pyqtSignal()
+    popupBlockingChanged = pyqtSignal()
     suggestionsReady = pyqtSignal(str, "QStringList")
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -127,6 +128,17 @@ class Bridge(QObject):
         if enabled != session.suggestions_enabled():
             session.set_suggestions_enabled(enabled)
             self.suggestionsEnabledChanged.emit()
+
+    @pyqtProperty(bool, notify=popupBlockingChanged)
+    def popupBlocking(self) -> bool:
+        return session.popup_blocking_enabled()
+
+    @popupBlocking.setter  # type: ignore[no-redef]
+    def popupBlocking(self, enabled: bool) -> None:
+        enabled = bool(enabled)
+        if enabled != session.popup_blocking_enabled():
+            session.set_popup_blocking(enabled)
+            self.popupBlockingChanged.emit()
 
     @pyqtProperty(str)
     def version(self) -> str:
@@ -237,6 +249,8 @@ class Bridge(QObject):
             suggestions=session.suggestions_enabled(),
             cosmetic_rules=session.cosmetic_rules_enabled(),
             permissions=session.permission_decisions(),
+            popup_blocking=session.popup_blocking_enabled(),
+            popup_hosts=session.popup_allowed_hosts(),
         )
 
     @pyqtSlot(result="QString")
@@ -262,6 +276,22 @@ class Bridge(QObject):
     @pyqtSlot()
     def clearHistory(self) -> None:
         history.clear()
+
+    @pyqtSlot(str, result="QString")
+    def popupHost(self, url: str) -> str:
+        return QUrl(url).host().lower()
+
+    @pyqtSlot(str, result="bool")
+    def popupAllowed(self, url: str) -> bool:
+        return session.is_popup_allowed(QUrl(url).host().lower())
+
+    @pyqtSlot(str)
+    def setPopupAllowed(self, url: str) -> None:
+        session.set_popup_allowed(QUrl(url).host().lower(), True)
+
+    @pyqtSlot(str)
+    def removePopupHost(self, host: str) -> None:
+        session.set_popup_allowed(host.strip().lower(), False)
 
     @pyqtSlot(str, int, result="QString")
     def permissionDecision(self, origin: str, permission_type: int) -> str:

@@ -245,6 +245,8 @@ INTERNAL_CLEAR_HISTORY_BASE = "https://monobrowser.internal/clear-history?"
 INTERNAL_REMOVE_HISTORY_BASE = "https://monobrowser.internal/remove-history?id="
 INTERNAL_RETRY_BASE = "https://monobrowser.internal/retry?url="
 INTERNAL_REVOKE_PERMISSION_BASE = "https://monobrowser.internal/revoke-permission?"
+INTERNAL_SET_POPUP_BLOCKING_BASE = "https://monobrowser.internal/set-popup-blocking?"
+INTERNAL_REMOVE_POPUP_HOST_BASE = "https://monobrowser.internal/remove-popup-host?"
 
 
 _SVG_DATA_URI_CACHE_MAX = 512_000
@@ -336,6 +338,15 @@ def internal_url_action(url: str) -> tuple[str, str]:
         entry_id = parse_qs(urlsplit(url).query).get("id", [""])[0].strip()
         if entry_id:
             return ("remove-history", entry_id)
+        return ("", "")
+    if url.startswith(INTERNAL_SET_POPUP_BLOCKING_BASE):
+        if url.partition("?")[2].strip() == "toggle":
+            return ("set-popup-blocking", "toggle")
+        return ("", "")
+    if url.startswith(INTERNAL_REMOVE_POPUP_HOST_BASE):
+        host = parse_qs(urlsplit(url).query).get("host", [""])[0].strip()
+        if host:
+            return ("remove-popup-host", host)
         return ("", "")
     if url.startswith(INTERNAL_REVOKE_PERMISSION_BASE):
         params = parse_qs(urlsplit(url).query)

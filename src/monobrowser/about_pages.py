@@ -129,6 +129,31 @@ def _permission_rows(items: list[dict[str, Any]]) -> str:
     return "\n".join(rows)
 
 
+def _popup_host_rows(hosts: list[str]) -> str:
+    rows: list[str] = []
+    for host in hosts:
+        url = utils.INTERNAL_REMOVE_POPUP_HOST_BASE + urlencode({"host": host})
+        rows.append(
+            '<div class="setting-row">'
+            '<div class="setting-text">'
+            f'<div class="label">{escape(host)}</div>'
+            '<div class="description">Pop-ups are always allowed on this site.</div>'
+            "</div>"
+            '<div class="setting-control">'
+            f'<a class="revoke" href="{escape(url, quote=True)}">Remove</a>'
+            "</div>"
+            "</div>"
+        )
+    if not rows:
+        rows.append(
+            '<div class="setting-row"><div class="setting-text">'
+            '<div class="label">No site exceptions</div>'
+            '<div class="description">Use “Always allow” on a blocked pop-up.</div>'
+            "</div></div>"
+        )
+    return "\n".join(rows)
+
+
 def version_html(theme: str = "system") -> str:
     effective = _effective_theme(theme)
     return _render(
@@ -162,6 +187,8 @@ def settings_html(
     suggestions: bool = True,
     cosmetic_rules: bool = False,
     permissions: list[dict[str, Any]] | None = None,
+    popup_blocking: bool = True,
+    popup_hosts: list[str] | None = None,
 ) -> str:
     from monobrowser import adblock as adblock_module
 
@@ -194,6 +221,9 @@ def settings_html(
         "ICON_GOOGLE": _search_engine_icon("google"),
         "ICON_DUCKDUCKGO": _search_engine_icon("duckduckgo"),
         "PERMISSION_ROWS": _permission_rows(permissions or []),
+        "#popup_blocking": " on" if popup_blocking else "",
+        "POPUP_BLOCKING_ARIA": "true" if popup_blocking else "false",
+        "POPUP_HOST_ROWS": _popup_host_rows(popup_hosts or []),
     }
     for mode in ("system", "light", "dark"):
         subs[f"#{mode}"] = " selected" if theme == mode else ""

@@ -259,6 +259,21 @@
     </div>
   </div>
 
+  <p class="subtitle">Pop-ups</p>
+  <div class="setting-list">
+    <div class="setting-row">
+      <div class="setting-text">
+        <div class="label">Block unwanted pop-ups</div>
+        <div class="description">Blocks windows opened by a page without a click or keypress. Links that open a new tab still work.</div>
+      </div>
+      <div class="setting-control">
+        <a class="switch{{#popup_blocking}}" id="popup-blocking-switch" role="switch" aria-checked="{{POPUP_BLOCKING_ARIA}}"
+           href="https://monobrowser.internal/set-popup-blocking?toggle" aria-label="Block unwanted pop-ups"><span class="knob"></span></a>
+      </div>
+    </div>
+    {{POPUP_HOST_ROWS}}
+  </div>
+
   <p class="subtitle">Permissions</p>
   <div class="setting-list">
     {{PERMISSION_ROWS}}
