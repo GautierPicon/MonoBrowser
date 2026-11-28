@@ -10,6 +10,7 @@ Item {
     property var tabModel: null
     property int currentIndex: -1
     property var bridge: null
+    property var windowRef: null
     property int dropIndex: -1
 
     signal tabClicked(int index)
@@ -18,6 +19,7 @@ Item {
     signal tabMuteToggled(int index)
     signal newTabRequested()
     signal faviconError(int index)
+    signal tabDetachRequested(int index, real x, real y)
     signal backgroundPressed()
     signal backgroundDoubleClicked()
 
@@ -134,6 +136,7 @@ Item {
                         width: parent.width
                         height: parent.height
                         opacity: dragHandler.active ? 0.85 : 1.0
+                        y: dragHandler.active ? dragHandler.translation.y : 0
                         x: dragHandler.active
                             ? Math.max(-tabDelegate.x,
                                        Math.min(stripRow.width - root.newTabWidth - tabDelegate.x - width,
@@ -303,21 +306,37 @@ Item {
                         DragHandler {
                             id: dragHandler
 
+                            property bool detaching: false
+
                             xAxis.enabled: true
-                            yAxis.enabled: false
+                            yAxis.enabled: true
                             target: null
 
-                            onTranslationChanged: root.dropIndexFor(tabDelegate, contentItem.x)
+                            onTranslationChanged: {
+                                root.dropIndexFor(tabDelegate, contentItem.x)
+                                if (dragHandler.active && !dragHandler.detaching
+                                        && Math.abs(dragHandler.translation.y) > 60) {
+                                    dragHandler.detaching = true
+                                    let p = root.windowRef
+                                        ? tabDelegate.mapToGlobal(Qt.point(
+                                              contentItem.x + tabDelegate.width / 2,
+                                              tabDelegate.height / 2))
+                                        : Qt.point(0, 0)
+                                    root.tabDetachRequested(tabDelegate.index, p.x, p.y)
+                                }
+                            }
 
                             onActiveChanged: {
                                 if (dragHandler.active) {
                                     root.dropIndex = tabDelegate.index
                                     return
                                 }
+                                var detaching = dragHandler.detaching
+                                dragHandler.detaching = false
                                 var from = tabDelegate.index
                                 var to = root.dropIndex
                                 root.dropIndex = -1
-                                if (to >= 0 && to !== from)
+                                if (!detaching && to >= 0 && to !== from)
                                     root.tabMoved(from, to)
                             }
                         }

@@ -16,6 +16,7 @@ Item {
     property bool adblockCosmetic: false
     property var closedTabs: []
     property int closedCount: 0
+    property bool closeWindowOnLastTab: false
 
     width: 0
     height: 0
@@ -64,6 +65,45 @@ Item {
             if (views[i])
                 views[i].tabIndex = i
         }
+    }
+
+    function takeView(index) {
+        if (index < 0 || index >= tabs.count)
+            return
+        var view = views[index]
+        tabs.remove(index)
+        views.splice(index, 1)
+        reindexViews()
+        if (currentIndex > index)
+            setCurrentIndex(currentIndex - 1)
+        else if (currentIndex === index)
+            setCurrentIndex(Math.min(index, tabs.count - 1))
+        else
+            updateVisibility()
+        if (view)
+            view.visible = true
+    }
+
+    function adoptView(view, seed) {
+        if (!view || !contentArea)
+            return
+        view.anchors.fill = undefined
+        view.parent = contentArea
+        view.anchors.fill = contentArea
+        var index = tabs.count
+        views.push(view)
+        tabs.insert(index, {
+            title: seed && seed.title ? String(seed.title) : "New Tab",
+            url: seed && seed.url ? String(seed.url) : "",
+            favicon: seed && seed.favicon ? String(seed.favicon) : "",
+            loading: false,
+            audible: false,
+            muted: false
+        })
+        reindexViews()
+        setCurrentIndex(index)
+        view.lifecycleState = WebEngineView.LifecycleState.Active
+        updateVisibility()
     }
 
     function handleFullScreenRequest(view, request) {
@@ -381,7 +421,12 @@ Item {
     }
 
     function closeTab(index) {
-        if (tabs.count <= 1 || index < 0 || index >= tabs.count)
+        if (tabs.count <= 1) {
+            if (closeWindowOnLastTab && windowRef)
+                windowRef.close()
+            return
+        }
+        if (index < 0 || index >= tabs.count)
             return
 
         var previous = currentIndex

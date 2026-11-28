@@ -31,6 +31,7 @@ Item {
     signal tabClicked(int index)
     signal tabClosed(int index)
     signal tabMoved(int from, int to)
+    signal tabDetachRequested(int index, real x, real y)
     signal tabMuteToggled(int index)
     signal newTabRequested()
     signal backgroundPressed()
@@ -83,9 +84,11 @@ Item {
                 tabModel: root.tabModel
                 currentIndex: root.currentIndex
                 bridge: root.bridge
+                windowRef: root.windowRef
                 onTabClicked: function (index) { root.tabClicked(index) }
                 onTabClosed: function (index) { root.tabClosed(index) }
                 onTabMoved: function (from, to) { root.tabMoved(from, to) }
+                onTabDetachRequested: function (index, x, y) { root.tabDetachRequested(index, x, y) }
                 onTabMuteToggled: function (index) { root.tabMuteToggled(index) }
                 onNewTabRequested: root.newTabRequested()
                 onFaviconError: function (index) { root.faviconError(index) }

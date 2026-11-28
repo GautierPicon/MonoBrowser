@@ -140,6 +140,10 @@ Item {
             onTriggered: root.windowRef.reloadIgnoringCache()
         }
         Entry {
+            text: "Move Tab to New Window"
+            onTriggered: root.windowRef.detachCurrentTab()
+        }
+        Entry {
             text: root.pipActive ? "Exit Picture in Picture" : "Picture in Picture"
             shortcut: "⌘⇧P"
             onTriggered: root.windowRef.togglePip()
