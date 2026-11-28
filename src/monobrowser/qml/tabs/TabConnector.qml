@@ -57,6 +57,7 @@ QtObject {
                 host.linkBar.target = target
         })
         view.urlChanged.connect(function () {
+            host.notifyNavigation(view)
             if (view === host.currentView)
                 host.linkBar.target = ""
         })

@@ -73,6 +73,11 @@ Item {
         windowRef.handleFullScreenRequest(view, request)
     }
 
+    function notifyNavigation(view) {
+        if (windowRef)
+            windowRef.exitWebFullScreen(view, "action")
+    }
+
     function restoreSessionOrNewTab() {
         sessionController.restoreSessionOrNewTab()
     }
@@ -321,8 +326,11 @@ Item {
         }
         tabs.remove(index)
         views.splice(index, 1)
-        if (view)
+        if (view) {
+            if (windowRef)
+                windowRef.exitWebFullScreen(view, "request")
             view.destroy()
+        }
         reindexViews()
 
         if (index < previous)
