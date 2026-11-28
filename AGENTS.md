@@ -5,18 +5,18 @@ Tiny PyQt6 + Qt Quick/QML + QtWebEngine browser (macOS-only; Windows/Linux untes
 ## Run / build
 
 - Dev (requires macOS display; will fail headless over SSH): `uv run -m monobrowser.main`
-- Always use `uv run` (`uv run pyinstaller ...`); `.python-version` pins `3.11`, `requires-python >=3.11`.
+- Always use `uv run` (`uv run pyinstaller ...`); `.python-version` pins `3.15`, `requires-python >=3.15`.
 - Build macOS `.app`: `./build.sh` → `open dist/MonoBrowser.app`
   - macOS-only (`sips`, `iconutil`). Destructively wipes `dist/` + `build/`, regenerates `icon.icns`.
-  - Ends with the manual `QtWebEngineCore.framework` fixup (copies `Helpers`/`Resources` under `Versions/A/`); if the built app shows a blank page, that step broke. Then it stamps the main executable's `LC_BUILD_VERSION` to `sdk 27.0` (`vtool -set-build-version macos 11.0 27.0`, keeping `minos 11.0`) and re-signs the bundle ad-hoc. AppKit picks the window-design generation from the main executable's linked SDK: below 26 the traffic lights render as the flat/legacy style, above SDK 26 they get the macOS 27 Liquid Glass style. PyInstaller writes the build Python's SDK (15.5) instead — do not remove the stamp.
-  - Dev (`uv run -m monobrowser.main`) keeps the legacy flat lights: the main executable is the venv interpreter (uv-managed 3.11, SDK 15.x). `monobrowser.titlebar` still aligns the geometry in both modes; judge the glass appearance from `dist/MonoBrowser.app`, not a dev run.
+  - Ends with the manual `QtWebEngineCore.framework` fixup (copies `Helpers`/`Resources` under `Versions/A/`); if the built app shows a blank page, that step broke. Then it stamps the main executable's `LC_BUILD_VERSION` to `sdk 27.0` (`vtool -set-build-version macos 11.0 27.0`, keeping `minos 11.0`) and re-signs the bundle ad-hoc. AppKit picks the window-design generation from the main executable's linked SDK: below 26 the traffic lights render as the flat/legacy style, above SDK 26 they get the macOS 27 Liquid Glass style. PyInstaller writes the build Python's linked SDK instead (15.5 with uv-managed interpreters) — do not remove the stamp.
+  - Dev (`uv run -m monobrowser.main`) takes the traffic-light generation from the venv interpreter's linked SDK: here uv uses the Homebrew CPython 3.15.2 (SDK 27.0), so the glass lights show; an interpreter linked against SDK 15.x gives the flat ones. Check with `vtool -show-build .venv/bin/python`. `monobrowser.titlebar` still aligns the geometry in both modes; judge the glass appearance from `dist/MonoBrowser.app`, not a dev run.
 
 ## Verify (order: lint -> typecheck -> test)
 
 - `uv run ruff check .` / `uv run ruff format --check .`
 - `uv run mypy src tests`
 - `uv run pytest -q` (single file: `uv run pytest tests/test_utils.py -q`)
-- QML: `qmllint -I .venv/lib/python3.11/site-packages/PyQt6/Qt6/qml src/monobrowser/qml/Main.qml src/monobrowser/qml/chrome/*.qml src/monobrowser/qml/pip/*.qml src/monobrowser/qml/tabs/*.qml src/monobrowser/qml/MonoBrowserWebEngine/*.qml src/monobrowser/qml/WebTab.qml src/monobrowser/qml/Theme.qml` — the `-I` points at the Qt bundled with PyQt6; without it, `QtQuick` cannot be resolved. One known false positive remains on `Theme.qml` (see Gotchas).
+- QML: `qmllint -I .venv/lib/python3.15/site-packages/PyQt6/Qt6/qml src/monobrowser/qml/Main.qml src/monobrowser/qml/chrome/*.qml src/monobrowser/qml/pip/*.qml src/monobrowser/qml/tabs/*.qml src/monobrowser/qml/MonoBrowserWebEngine/*.qml src/monobrowser/qml/WebTab.qml src/monobrowser/qml/Theme.qml` — the `-I` points at the Qt bundled with PyQt6; without it, `QtQuick` cannot be resolved. One known false positive remains on `Theme.qml` (see Gotchas).
 - Tests cover only `utils.py` (headless-safe: no QGuiApplication). QML/GUI code needs a display — don't add GUI tests.
 
 ## CI

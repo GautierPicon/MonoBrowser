@@ -1,5 +1,5 @@
 {
   "qt-qml.qmlls.additionalImportPaths": [
-    "${workspaceFolder}/.venv/lib/python3.11/site-packages/PyQt6/Qt6/qml"
+    "${workspaceFolder}/.venv/lib/python3.15/site-packages/PyQt6/Qt6/qml"
   ]
 }

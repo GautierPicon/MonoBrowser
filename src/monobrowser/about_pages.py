@@ -49,7 +49,7 @@ def _common_css(effective: str) -> str:
 def _effective_theme(theme: str) -> str:
     if theme in ("light", "dark"):
         return theme
-    app = QGuiApplication.instance()
+    app: QGuiApplication | None = QGuiApplication.instance()
     if isinstance(app, QGuiApplication):
         hints = app.styleHints()
         if hints is not None and hints.colorScheme() == Qt.ColorScheme.Dark:

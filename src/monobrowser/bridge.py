@@ -22,19 +22,19 @@ pyqtProperty = getattr(QtCore, "pyqtProperty")
 
 
 class Bridge(QObject):
-    searchEngineChanged = pyqtSignal()
-    restoreSessionChanged = pyqtSignal()
-    themeModeChanged = pyqtSignal()
-    adblockEnabledChanged = pyqtSignal()
-    adblockCosmeticChanged = pyqtSignal()
-    cosmeticRulesEnabledChanged = pyqtSignal()
-    antitrackEnabledChanged = pyqtSignal()
-    suggestionsEnabledChanged = pyqtSignal()
-    popupBlockingChanged = pyqtSignal()
-    suggestionsReady = pyqtSignal(str, "QStringList")
+    searchEngineChanged = pyqtSignal(arguments=())
+    restoreSessionChanged = pyqtSignal(arguments=())
+    themeModeChanged = pyqtSignal(arguments=())
+    adblockEnabledChanged = pyqtSignal(arguments=())
+    adblockCosmeticChanged = pyqtSignal(arguments=())
+    cosmeticRulesEnabledChanged = pyqtSignal(arguments=())
+    antitrackEnabledChanged = pyqtSignal(arguments=())
+    suggestionsEnabledChanged = pyqtSignal(arguments=())
+    popupBlockingChanged = pyqtSignal(arguments=())
+    suggestionsReady = pyqtSignal(str, "QStringList", arguments=())
 
-    def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
+    def __init__(self, parent: Bridge | None = None) -> None:
+        super().__init__(parent)  # type: ignore[arg-type]
         self._search_engine = utils.DEFAULT_SEARCH_ENGINE
         self._suggestions_manager: QNetworkAccessManager | None = None
         self._suggestions_reply: QNetworkReply | None = None

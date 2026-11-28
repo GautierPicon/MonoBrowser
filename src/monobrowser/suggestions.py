@@ -16,7 +16,7 @@ def suggestion_url(engine: str, text: str) -> str | None:
 def parse_suggestions(payload: str, limit: int = MAX_SUGGESTIONS) -> list[str]:
     try:
         data = json.loads(payload)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return []
     if not isinstance(data, list) or len(data) < 2:
         return []

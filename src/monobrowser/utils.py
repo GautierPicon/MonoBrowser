@@ -214,7 +214,7 @@ def get_version() -> str:
     try:
         data = tomllib.loads(TOML_PATH.read_text())
         return data["project"]["version"]
-    except (OSError, KeyError, tomllib.TOMLDecodeError):
+    except OSError, KeyError, tomllib.TOMLDecodeError:
         return "0.0.0"
 
 

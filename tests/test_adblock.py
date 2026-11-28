@@ -28,9 +28,7 @@ example.com##:has-text(special)
 
 
 @pytest.fixture()
-def filters(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Generator[Path, None, None]:
+def filters(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[Path]:
     path = tmp_path / "filters.txt"
     path.write_text(FILTER_SAMPLE, encoding="utf-8")
     monkeypatch.setattr(adblock, "ADBLOCK_FILTER_PATHS", (path,))
