@@ -73,6 +73,11 @@ Item {
         windowRef.handleFullScreenRequest(view, request)
     }
 
+    function handlePermissionRequest(permission) {
+        if (windowRef)
+            windowRef.handlePermissionRequest(permission)
+    }
+
     function notifyNavigation(view) {
         if (windowRef)
             windowRef.exitWebFullScreen(view, "action")
@@ -224,6 +229,13 @@ Item {
             if (param !== "")
                 bridge.removeHistoryEntry(param)
             loadAbout(view, "history")
+            return
+        }
+        if (action === "revoke-permission") {
+            var parts = param.split("|")
+            if (parts.length === 2)
+                bridge.revokePermission(parts[0], Number(parts[1]))
+            loadAbout(view, "settings")
             return
         }
         if (action === "search") {

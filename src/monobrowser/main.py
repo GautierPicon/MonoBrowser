@@ -25,9 +25,11 @@ def main():
     if not is_bundled():
         app.setWindowIcon(QIcon(str(ICON_PATH)))
 
-    QQuickWebEngineProfile.defaultProfile().setUrlRequestInterceptor(
-        AdblockInterceptor(app)
+    profile = QQuickWebEngineProfile.defaultProfile()
+    profile.setPersistentPermissionsPolicy(
+        QQuickWebEngineProfile.PersistentPermissionsPolicy.AskEveryTime
     )
+    profile.setUrlRequestInterceptor(AdblockInterceptor(app))
 
     signalWakeup = QTimer()
     signalWakeup.timeout.connect(lambda: None)

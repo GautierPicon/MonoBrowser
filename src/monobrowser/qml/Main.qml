@@ -81,6 +81,7 @@ Window {
         windowFullScreen = false
         applyVisibility(visibilityBeforeWindowFullScreen)
         chrome.chromeHidden = false
+        chrome.permissionController.resume()
         refreshProgress()
     }
 
@@ -93,6 +94,11 @@ Window {
             exitWindowFullScreen()
         else
             enterWindowFullScreen()
+    }
+
+    function handlePermissionRequest(permission) {
+        if (chrome.permissionController)
+            chrome.permissionController.requestPermission(permission)
     }
 
     function handleFullScreenRequest(view, request) {
@@ -129,6 +135,7 @@ Window {
         applyVisibility(visibilityBeforeWebFullScreen)
         if (!windowFullScreen) {
             chrome.chromeHidden = false
+            chrome.permissionController.resume()
             refreshProgress()
         }
     }
@@ -184,7 +191,9 @@ Window {
     Shortcut {
         sequences: ["Escape"]
         onActivated: {
-            if (window.findBar.visible)
+            if (chrome.permissionBar.visible)
+                chrome.permissionController.decide(false, false)
+            else if (window.findBar.visible)
                 window.findBar.close()
             else if (window.webFullScreen)
                 window.exitWebFullScreen(null, "action")
@@ -255,6 +264,7 @@ Window {
         else if (windowFullScreen && !webFullScreen && value !== Window.FullScreen) {
             windowFullScreen = false
             chrome.chromeHidden = false
+            chrome.permissionController.resume()
             refreshProgress()
         }
     }

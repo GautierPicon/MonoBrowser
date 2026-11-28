@@ -19,6 +19,9 @@ QtObject {
         view.webFullScreenRequested.connect(function (request) {
             host.handleFullScreenRequest(view, request)
         })
+        view.sitePermissionRequested.connect(function (permission) {
+            host.handlePermissionRequest(permission)
+        })
         view.recentlyAudibleChanged.connect(function () {
             host.setRole(view.tabIndex, "audible", view.recentlyAudible)
             host.updateLifecycle(view)

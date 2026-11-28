@@ -24,6 +24,8 @@ Item {
     readonly property var linkBar: linkBarItem
     readonly property var findBar: findBarItem
     readonly property var zoomHud: zoomHudItem
+    readonly property var permissionBar: permissionBarItem
+    readonly property var permissionController: permissionControllerItem
 
     signal tabClicked(int index)
     signal tabClosed(int index)
@@ -47,6 +49,13 @@ Item {
     Binding { target: findBarItem; property: "visible"; when: root.chromeHidden; value: false }
     Binding { target: linkBarItem; property: "visible"; when: root.chromeHidden; value: false }
     Binding { target: downloadCenterItem; property: "visible"; when: root.chromeHidden; value: false }
+    Binding { target: permissionBarItem; property: "visible"; when: root.chromeHidden; value: false }
+
+    PermissionController {
+        id: permissionControllerItem
+        bridge: root.bridge
+        bar: permissionBarItem
+    }
 
     Column {
         anchors.fill: parent
@@ -251,5 +260,15 @@ Item {
         anchors.bottom: parent.bottom
         anchors.leftMargin: 8
         anchors.bottomMargin: 8
+    }
+
+    PermissionBar {
+        id: permissionBarItem
+        anchors.top: parent.top
+        anchors.topMargin: 84
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        onAllowRequested: function (always) { permissionControllerItem.decide(true, always) }
+        onDenyRequested: permissionControllerItem.decide(false, false)
     }
 }

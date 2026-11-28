@@ -17,6 +17,7 @@ WebEngineView {
     signal popupRequested()
     signal hoveredLink(string target)
     signal webFullScreenRequested(var request)
+    signal sitePermissionRequested(var permission)
 
     settings.playbackRequiresUserGesture: false
     settings.fullScreenSupportEnabled: true
@@ -49,6 +50,7 @@ WebEngineView {
     onLoadProgressChanged: progressChanged()
     onLinkHovered: function (url) { hoveredLink(url.toString()) }
     onFullScreenRequested: function (request) { webFullScreenRequested(request) }
+    onPermissionRequested: function (permission) { sitePermissionRequested(permission) }
 
     onCertificateError: function (error) {
         certificateError = true
