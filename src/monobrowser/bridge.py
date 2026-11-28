@@ -8,7 +8,7 @@ import PyQt6.QtCore as QtCore
 from PyQt6.QtCore import QObject, QProcess, QTimer, QUrl, pyqtSignal, pyqtSlot
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-from monobrowser import adblock, history, session, suggestions, utils
+from monobrowser import adblock, history, session, suggestions, titlebar, utils
 from monobrowser.about_pages import (
     error_html,
     history_html,
@@ -324,6 +324,10 @@ class Bridge(QObject):
     def revealDownload(self, path: str) -> None:
         if path.strip():
             QProcess.startDetached("open", ["-R", path])
+
+    @pyqtSlot("QVariant")
+    def attachTitlebar(self, window: object) -> None:
+        titlebar.attach(window)
 
     @pyqtSlot(result="QVariant")
     def loadSessionState(self) -> dict[str, Any]:

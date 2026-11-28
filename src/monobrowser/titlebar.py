@@ -28,10 +28,19 @@ def _center_from_top(ns_window, close):
     return content_height - rect.origin.y - rect.size.height / 2
 
 
+def _window_for(qt_window):
+    number = int(qt_window.winId())
+    if number:
+        ns_window = NSApplication.sharedApplication().windowWithWindowNumber_(number)
+        if ns_window is not None:
+            return ns_window
+    return _find_window()
+
+
 def align(qt_window):
     if qt_window.visibility() == QWindow.Visibility.FullScreen:
         return
-    ns_window = _ns_window if _ns_window is not None else _find_window()
+    ns_window = _window_for(qt_window)
     if ns_window is None:
         return
     close = ns_window.standardWindowButton_(NSWindowCloseButton)
