@@ -7,6 +7,7 @@ QtObject {
 
     property var primary: null
     property var windows: []
+    property var activeWindow: null
 
     readonly property Component windowComponent: Component {
         BrowserWindow {
@@ -14,6 +15,46 @@ QtObject {
             windowManager: windowManagerHost
             visible: true
         }
+    }
+
+    function activeChanged(window, active) {
+        if (active) {
+            windowManagerHost.activeWindow = window
+            return
+        }
+        if (windowManagerHost.activeWindow === window)
+            windowManagerHost.activeWindow = windowManagerHost.primary
+    }
+
+    function currentWindow() {
+        return windowManagerHost.activeWindow || windowManagerHost.primary
+    }
+
+    function newWindow() {
+        var source = windowManagerHost.primary
+        if (!source || !source.bridge)
+            return
+        var win = windowManagerHost.windowComponent.createObject(null, {
+            bridge: source.bridge,
+            x: source.x + 24,
+            y: source.y + 24,
+            width: source.width,
+            height: source.height,
+            visible: true
+        })
+        if (!win)
+            return
+        var list = windowManagerHost.windows.slice()
+        list.push(win)
+        windowManagerHost.windows = list
+    }
+
+    function quit() {
+        if (windowManagerHost.primary)
+            windowManagerHost.primary.close()
+        var list = windowManagerHost.windows.slice()
+        for (var i = 0; i < list.length; ++i)
+            list[i].close()
     }
 
     function detachTab(source, index, globalX, globalY) {

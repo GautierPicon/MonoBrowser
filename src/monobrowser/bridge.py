@@ -5,6 +5,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import PyQt6.QtCore as QtCore
+from AppKit import NSApplication
 from PyQt6.QtCore import QObject, QProcess, QTimer, QUrl, pyqtSignal, pyqtSlot
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
@@ -328,6 +329,10 @@ class Bridge(QObject):
     @pyqtSlot("QVariant")
     def attachTitlebar(self, window: object) -> None:
         titlebar.attach(window)
+
+    @pyqtSlot()
+    def hideApp(self) -> None:
+        NSApplication.sharedApplication().hide_(None)
 
     @pyqtSlot(result="QVariant")
     def loadSessionState(self) -> dict[str, Any]:

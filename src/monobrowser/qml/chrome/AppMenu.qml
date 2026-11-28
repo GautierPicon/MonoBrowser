@@ -180,7 +180,7 @@ Item {
         Entry {
             text: "Quit MonoBrowser"
             shortcut: "⌘Q"
-            onTriggered: root.windowRef.close()
+            onTriggered: root.windowRef.windowManager.quit()
         }
     }
 }

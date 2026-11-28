@@ -59,6 +59,7 @@ def main():
         print(f"failed to load {main_qml}", file=sys.stderr)
         sys.exit(1)
 
+    engine.rootObjects()[0].setProperty("bridge", bridge)
     attach(engine.rootObjects()[0])
 
     sys.exit(app.exec())

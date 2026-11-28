@@ -36,6 +36,7 @@ Window {
     readonly property int currentIndex: tabManager.currentIndex
     readonly property var currentView: tabManager.currentView
     readonly property bool canPip: pipController.canPip
+    readonly property bool pipActive: pipController.pipView !== null
     readonly property int closedCount: tabManager.closedCount
     readonly property var tabsController: tabManager
     readonly property var pip: pipController
@@ -216,6 +217,8 @@ Window {
     readonly property var popupBar: chrome.popupBar
     readonly property Item contentArea: chrome.contentArea
 
+    Shortcut { sequences: ["Ctrl+Q"]; onActivated: if (window.windowManager) window.windowManager.quit() }
+    Shortcut { sequences: ["Ctrl+H"]; onActivated: if (window.bridge) window.bridge.hideApp() }
     Shortcut { sequences: ["Ctrl+T"]; onActivated: tabManager.addTab() }
     Shortcut { sequences: ["Ctrl+W"]; onActivated: tabManager.closeTab(tabManager.currentIndex) }
     Shortcut { sequences: ["Ctrl+L"]; onActivated: tabManager.focusAddress() }
@@ -299,7 +302,11 @@ Window {
         closeWindowOnLastTab: !window.primary
     }
 
-    onActiveChanged: pipController.updatePipAvailability()
+    onActiveChanged: {
+        pipController.updatePipAvailability()
+        if (window.windowManager)
+            window.windowManager.activeChanged(window, active)
+    }
     onVisibilityChanged: function (value) {
         if (webFullScreen && value !== Window.FullScreen)
             exitWebFullScreen(null, "system")
@@ -318,7 +325,9 @@ Window {
             tabManager.saveSessionState()
     }
 
-    Component.onCompleted: {
+    Component.onCompleted: Qt.callLater(initialize)
+
+    function initialize() {
         if (bridge)
             Theme.mode = bridge.themeMode
         tabManager.syncAdblockCosmetic()

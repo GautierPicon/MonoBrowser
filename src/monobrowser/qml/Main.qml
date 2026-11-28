@@ -1,4 +1,5 @@
 import QtQuick
+import "chrome"
 
 BrowserWindow {
     id: primaryWindow
@@ -8,5 +9,9 @@ BrowserWindow {
     WindowManager {
         id: windows
         primary: primaryWindow
+    }
+
+    AppMenuBar {
+        windowManager: windows
     }
 }
