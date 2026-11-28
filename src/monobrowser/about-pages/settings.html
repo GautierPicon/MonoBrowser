@@ -140,6 +140,18 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  .revoke {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .revoke:hover { background: var(--hover); }
+  .revoke:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -245,6 +257,11 @@
            href="https://monobrowser.internal/set-suggestions?toggle" aria-label="Address bar suggestions"><span class="knob"></span></a>
       </div>
     </div>
+  </div>
+
+  <p class="subtitle">Permissions</p>
+  <div class="setting-list">
+    {{PERMISSION_ROWS}}
   </div>
 
   <p class="subtitle">Session</p>

@@ -6,7 +6,7 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode, urlsplit
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QGuiApplication
@@ -90,6 +90,45 @@ def _search_engine_icon(name: str) -> str:
     return "data:image/png;base64," + base64.b64encode(data).decode()
 
 
+def _permission_rows(items: list[dict[str, Any]]) -> str:
+    from monobrowser import session
+
+    rows: list[str] = []
+    for item in items:
+        origin = str(item.get("origin", ""))
+        raw_type = item.get("type")
+        permission_type = (
+            raw_type
+            if isinstance(raw_type, int) and not isinstance(raw_type, bool)
+            else 0
+        )
+        label = session.PERMISSION_LABELS.get(permission_type, "Permission")
+        decision = "Allowed" if item.get("allow") else "Denied"
+        host = urlsplit(origin).netloc or origin
+        url = utils.INTERNAL_REVOKE_PERMISSION_BASE + urlencode(
+            {"origin": origin, "type": permission_type}
+        )
+        rows.append(
+            '<div class="setting-row">'
+            '<div class="setting-text">'
+            f'<div class="label">{escape(host)} · {escape(label)}</div>'
+            f'<div class="description">{escape(decision)} for this site.</div>'
+            "</div>"
+            '<div class="setting-control">'
+            f'<a class="revoke" href="{escape(url, quote=True)}">Revoke</a>'
+            "</div>"
+            "</div>"
+        )
+    if not rows:
+        rows.append(
+            '<div class="setting-row"><div class="setting-text">'
+            '<div class="label">No stored permissions</div>'
+            '<div class="description">Stored site decisions appear here.</div>'
+            "</div></div>"
+        )
+    return "\n".join(rows)
+
+
 def version_html(theme: str = "system") -> str:
     effective = _effective_theme(theme)
     return _render(
@@ -122,6 +161,7 @@ def settings_html(
     antitrack: bool = True,
     suggestions: bool = True,
     cosmetic_rules: bool = False,
+    permissions: list[dict[str, Any]] | None = None,
 ) -> str:
     from monobrowser import adblock as adblock_module
 
@@ -153,6 +193,7 @@ def settings_html(
         "ICON_DARK": _appearance_icon("dark"),
         "ICON_GOOGLE": _search_engine_icon("google"),
         "ICON_DUCKDUCKGO": _search_engine_icon("duckduckgo"),
+        "PERMISSION_ROWS": _permission_rows(permissions or []),
     }
     for mode in ("system", "light", "dark"):
         subs[f"#{mode}"] = " selected" if theme == mode else ""

@@ -236,6 +236,7 @@ class Bridge(QObject):
             antitrack=session.antitrack_enabled(),
             suggestions=session.suggestions_enabled(),
             cosmetic_rules=session.cosmetic_rules_enabled(),
+            permissions=session.permission_decisions(),
         )
 
     @pyqtSlot(result="QString")
@@ -261,6 +262,27 @@ class Bridge(QObject):
     @pyqtSlot()
     def clearHistory(self) -> None:
         history.clear()
+
+    @pyqtSlot(str, int, result="QString")
+    def permissionDecision(self, origin: str, permission_type: int) -> str:
+        value = session.permission_decision(origin, permission_type)
+        if value is None:
+            return ""
+        return "allow" if value else "deny"
+
+    @pyqtSlot(str, int, bool)
+    def setPermissionDecision(
+        self, origin: str, permission_type: int, allow: bool
+    ) -> None:
+        session.set_permission_decision(origin, permission_type, allow)
+
+    @pyqtSlot(str, int)
+    def revokePermission(self, origin: str, permission_type: int) -> None:
+        session.revoke_permission(origin, permission_type)
+
+    @pyqtSlot(result="QVariantList")
+    def permissionDecisions(self) -> list[dict[str, Any]]:
+        return session.permission_decisions()
 
     @pyqtSlot(str, str, result="QVariantList")
     def downloadDestination(self, suggested_name: str, url: str) -> list[str]:

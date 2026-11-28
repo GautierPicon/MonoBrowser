@@ -244,6 +244,7 @@ INTERNAL_SET_SUGGESTIONS_BASE = "https://monobrowser.internal/set-suggestions?"
 INTERNAL_CLEAR_HISTORY_BASE = "https://monobrowser.internal/clear-history?"
 INTERNAL_REMOVE_HISTORY_BASE = "https://monobrowser.internal/remove-history?id="
 INTERNAL_RETRY_BASE = "https://monobrowser.internal/retry?url="
+INTERNAL_REVOKE_PERMISSION_BASE = "https://monobrowser.internal/revoke-permission?"
 
 
 _SVG_DATA_URI_CACHE_MAX = 512_000
@@ -335,6 +336,13 @@ def internal_url_action(url: str) -> tuple[str, str]:
         entry_id = parse_qs(urlsplit(url).query).get("id", [""])[0].strip()
         if entry_id:
             return ("remove-history", entry_id)
+        return ("", "")
+    if url.startswith(INTERNAL_REVOKE_PERMISSION_BASE):
+        params = parse_qs(urlsplit(url).query)
+        origin = params.get("origin", [""])[0].strip()
+        raw_type = params.get("type", [""])[0].strip()
+        if origin and raw_type.isdigit():
+            return ("revoke-permission", origin + "|" + raw_type)
         return ("", "")
     if url.startswith(INTERNAL_SEARCH_BASE):
         query = parse_qs(urlsplit(url).query).get("q", [""])[0].strip()

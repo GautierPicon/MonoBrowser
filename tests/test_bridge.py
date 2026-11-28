@@ -70,6 +70,21 @@ def test_request_suggestions_is_gated(
     assert len(manager.calls) == 1
 
 
+def test_permission_slots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = QSettings(str(tmp_path / "session.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(session, "_SETTINGS", settings)
+    bridge = Bridge()
+
+    assert bridge.permissionDecision("https://example.com", 2) == ""
+    bridge.setPermissionDecision("https://example.com", 2, True)
+    assert bridge.permissionDecision("https://example.com", 2) == "allow"
+    assert bridge.permissionDecisions() == [
+        {"origin": "https://example.com", "type": 2, "allow": True}
+    ]
+    bridge.revokePermission("https://example.com", 2)
+    assert bridge.permissionDecision("https://example.com", 2) == ""
+
+
 def test_input_intent_slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = QSettings(str(tmp_path / "history.ini"), QSettings.Format.IniFormat)
     monkeypatch.setattr(history, "_SETTINGS", settings)

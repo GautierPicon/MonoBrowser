@@ -14,6 +14,14 @@ ADBLOCK_COSMETIC_KEY = "adblock_cosmetic"
 COSMETIC_RULES_KEY = "cosmetic_rules_enabled"
 ANTITRACK_KEY = "antitrack_enabled"
 SUGGESTIONS_KEY = "search_suggestions"
+PERMISSIONS_KEY = "permissions"
+PERMISSION_LABELS: dict[int, str] = {
+    1: "Microphone",
+    2: "Camera",
+    3: "Microphone and camera",
+    7: "Notifications",
+    8: "Location",
+}
 THEME_MODES = ("system", "light", "dark")
 MAX_URLS = 50
 MAX_URL_LENGTH = 4096
@@ -142,6 +150,73 @@ def suggestions_enabled() -> bool:
 
 def set_suggestions_enabled(enabled: bool) -> None:
     _SETTINGS.setValue(SUGGESTIONS_KEY, bool(enabled))
+
+
+def _clean_permissions(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    clean: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        origin = item.get("origin")
+        permission_type = item.get("type")
+        allow = item.get("allow")
+        if not isinstance(origin, str) or not origin:
+            continue
+        if (
+            isinstance(permission_type, bool)
+            or not isinstance(permission_type, int)
+            or permission_type not in PERMISSION_LABELS
+        ):
+            continue
+        if not isinstance(allow, bool):
+            continue
+        key = (origin, permission_type)
+        if key in seen:
+            continue
+        seen.add(key)
+        clean.append({"origin": origin, "type": permission_type, "allow": allow})
+    return clean[-200:]
+
+
+def permission_decisions() -> list[dict[str, Any]]:
+    try:
+        raw: Any = _SETTINGS.value(PERMISSIONS_KEY, None)
+        if not isinstance(raw, str) or not raw.strip():
+            return []
+        return _clean_permissions(json.loads(raw))
+    except Exception:
+        return []
+
+
+def permission_decision(origin: str, permission_type: int) -> bool | None:
+    for item in permission_decisions():
+        if item["origin"] == origin and item["type"] == permission_type:
+            return bool(item["allow"])
+    return None
+
+
+def set_permission_decision(origin: str, permission_type: int, allow: bool) -> None:
+    if not origin or permission_type not in PERMISSION_LABELS:
+        return
+    items = [
+        item
+        for item in permission_decisions()
+        if not (item["origin"] == origin and item["type"] == permission_type)
+    ]
+    items.append({"origin": origin, "type": permission_type, "allow": bool(allow)})
+    _SETTINGS.setValue(PERMISSIONS_KEY, json.dumps(items[-200:]))
+
+
+def revoke_permission(origin: str, permission_type: int) -> None:
+    items = [
+        item
+        for item in permission_decisions()
+        if not (item["origin"] == origin and item["type"] == permission_type)
+    ]
+    _SETTINGS.setValue(PERMISSIONS_KEY, json.dumps(items))
 
 
 def adblock_cosmetic() -> bool:

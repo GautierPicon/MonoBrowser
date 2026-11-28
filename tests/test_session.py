@@ -193,3 +193,45 @@ def test_theme_mode_invalid_falls_back_to_system(store: QSettings) -> None:
     assert session.theme_mode() == "system"
     session.set_theme_mode("banana")
     assert session.theme_mode() == "system"
+
+
+def test_permission_decision_defaults_to_none(store: QSettings) -> None:
+    assert session.permission_decisions() == []
+    assert session.permission_decision("https://example.com", 8) is None
+
+
+def test_permission_decision_roundtrip(store: QSettings) -> None:
+    session.set_permission_decision("https://example.com", 8, True)
+    session.set_permission_decision("https://example.com", 2, False)
+    assert session.permission_decision("https://example.com", 8) is True
+    assert session.permission_decision("https://example.com", 2) is False
+    assert len(session.permission_decisions()) == 2
+
+    session.set_permission_decision("https://example.com", 8, False)
+    assert session.permission_decision("https://example.com", 8) is False
+    assert len(session.permission_decisions()) == 2
+
+
+def test_revoke_permission(store: QSettings) -> None:
+    session.set_permission_decision("https://example.com", 1, True)
+    session.revoke_permission("https://example.com", 1)
+    assert session.permission_decisions() == []
+
+
+def test_permission_decisions_ignore_invalid_entries(store: QSettings) -> None:
+    store.setValue(
+        session.PERMISSIONS_KEY,
+        json.dumps(
+            [
+                {"origin": "https://a.example", "type": 2, "allow": True},
+                {"origin": "https://b.example", "type": 99, "allow": True},
+                {"origin": "", "type": 2, "allow": True},
+                {"origin": "https://c.example", "type": 2, "allow": "yes"},
+            ]
+        ),
+    )
+    assert session.permission_decisions() == [
+        {"origin": "https://a.example", "type": 2, "allow": True}
+    ]
+    store.setValue(session.PERMISSIONS_KEY, "{not json")
+    assert session.permission_decisions() == []
