@@ -31,6 +31,7 @@ Item {
     readonly property var linkBar: windowRef ? windowRef.linkBar : null
     readonly property var findBar: windowRef ? windowRef.findBar : null
     readonly property var zoomHud: windowRef ? windowRef.zoomHud : null
+    readonly property var popupBar: windowRef ? windowRef.popupBar : null
 
     ListModel { id: tabs }
 
@@ -78,9 +79,59 @@ Item {
             windowRef.handlePermissionRequest(permission)
     }
 
+    function handlePopupRequest(view, request) {
+        var target = String(request.requestedUrl)
+        var host = bridge ? bridge.popupHost(target) : ""
+        var permitted = !bridge || !bridge.popupBlocking || request.userInitiated
+                        || (host !== "" && bridge.popupAllowed(target))
+        if (permitted) {
+            var index = addTab()
+            if (index >= 0)
+                request.openIn(views[index])
+            return
+        }
+        var entry = { url: target, host: host, request: request }
+        view.blockedPopups = view.blockedPopups.concat([entry])
+        if (view === currentView && popupBar)
+            popupBar.entries = view.blockedPopups
+    }
+
+    function openBlockedPopup(index) {
+        var view = currentView
+        if (!view || index < 0 || index >= view.blockedPopups.length)
+            return
+        var entry = view.blockedPopups[index]
+        var remaining = view.blockedPopups.slice()
+        remaining.splice(index, 1)
+        view.blockedPopups = remaining
+        if (popupBar)
+            popupBar.entries = remaining
+        var newIndex = addTab()
+        if (newIndex >= 0)
+            entry.request.openIn(views[newIndex])
+    }
+
+    function allowPopupHost(host) {
+        if (bridge && host)
+            bridge.setPopupAllowed(host)
+    }
+
+    function clearBlockedPopups() {
+        var view = currentView
+        if (view)
+            view.blockedPopups = []
+        if (popupBar)
+            popupBar.entries = []
+    }
+
     function notifyNavigation(view) {
         if (windowRef)
             windowRef.exitWebFullScreen(view, "action")
+        if (view.blockedPopups.length > 0) {
+            view.blockedPopups = []
+            if (view === currentView && popupBar)
+                popupBar.entries = []
+        }
     }
 
     function restoreSessionOrNewTab() {
@@ -220,6 +271,17 @@ Item {
             loadAbout(view, "settings")
             return
         }
+        if (action === "set-popup-blocking") {
+            bridge.popupBlocking = !bridge.popupBlocking
+            loadAbout(view, "settings")
+            return
+        }
+        if (action === "remove-popup-host") {
+            if (param !== "")
+                bridge.removePopupHost(param)
+            loadAbout(view, "settings")
+            return
+        }
         if (action === "clear-history") {
             bridge.clearHistory()
             loadAbout(view, "history")
@@ -293,6 +355,8 @@ Item {
             current.forceActiveFocus()
             faviconPoller.refreshIcon(current)
         }
+        if (popupBar)
+            popupBar.entries = current ? current.blockedPopups : []
         if (controller)
             controller.updatePipAvailability()
     }

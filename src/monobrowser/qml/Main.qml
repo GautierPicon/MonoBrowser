@@ -169,6 +169,9 @@ Window {
         onReloadIgnoringCacheRequested: window.reloadIgnoringCache()
         onStopRequested: if (window.currentView) window.currentView.stop()
         onPipRequested: window.togglePip()
+        onPopupOpenRequested: function (index) { tabManager.openBlockedPopup(index) }
+        onPopupHostAllowed: function (host) { tabManager.allowPopupHost(host) }
+        onPopupsDismissed: tabManager.clearBlockedPopups()
     }
 
     readonly property var navBar: chrome.navBar
@@ -176,6 +179,7 @@ Window {
     readonly property var linkBar: chrome.linkBar
     readonly property var findBar: chrome.findBar
     readonly property var zoomHud: chrome.zoomHud
+    readonly property var popupBar: chrome.popupBar
     readonly property Item contentArea: chrome.contentArea
 
     Shortcut { sequences: ["Ctrl+T"]; onActivated: tabManager.addTab() }
@@ -191,7 +195,9 @@ Window {
     Shortcut {
         sequences: ["Escape"]
         onActivated: {
-            if (chrome.permissionBar.visible)
+            if (window.popupBar.visible)
+                tabManager.clearBlockedPopups()
+            else if (chrome.permissionBar.visible)
                 chrome.permissionController.decide(false, false)
             else if (window.findBar.visible)
                 window.findBar.close()

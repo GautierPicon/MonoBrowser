@@ -11,10 +11,8 @@ QtObject {
     function connectView(view) {
         view.pageChanged.connect(function () { host.syncView(view) })
         view.progressChanged.connect(function () { host.updateProgress(view) })
-        view.popupRequested.connect(function () {
-            var index = host.addTab()
-            if (index >= 0)
-                view.openPending(host.views[index])
+        view.popupRequested.connect(function (request) {
+            host.handlePopupRequest(view, request)
         })
         view.webFullScreenRequested.connect(function (request) {
             host.handleFullScreenRequest(view, request)

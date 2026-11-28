@@ -7,14 +7,14 @@ WebEngineView {
 
     property int tabIndex: -1
     property var bridge: null
-    property var pendingRequest: null
+    property var blockedPopups: []
     property bool certificateError: false
     property bool cosmeticCss: false
     property string historyIconHref: ""
 
     signal pageChanged()
     signal progressChanged()
-    signal popupRequested()
+    signal popupRequested(var request)
     signal hoveredLink(string target)
     signal webFullScreenRequested(var request)
     signal sitePermissionRequested(var permission)
@@ -63,8 +63,7 @@ WebEngineView {
             Qt.openUrlExternally(request.requestedUrl)
             return
         }
-        pendingRequest = request
-        popupRequested()
+        popupRequested(request)
     }
 
     readonly property int probeDepthLimit: 4
@@ -152,12 +151,5 @@ WebEngineView {
     function probeVideo(callback, requirePlaying) {
         probeFrame(mainFrame, 0, 0, 0,
                    requirePlaying === undefined ? true : requirePlaying, callback)
-    }
-
-    function openPending(target) {
-        if (pendingRequest === null || target === null)
-            return
-        pendingRequest.openIn(target)
-        pendingRequest = null
     }
 }

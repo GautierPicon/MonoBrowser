@@ -26,6 +26,7 @@ Item {
     readonly property var zoomHud: zoomHudItem
     readonly property var permissionBar: permissionBarItem
     readonly property var permissionController: permissionControllerItem
+    readonly property var popupBar: popupBarItem
 
     signal tabClicked(int index)
     signal tabClosed(int index)
@@ -42,6 +43,9 @@ Item {
     signal stopRequested()
     signal pipRequested()
     signal faviconError(int index)
+    signal popupOpenRequested(int index)
+    signal popupHostAllowed(string host)
+    signal popupsDismissed()
 
     Binding { target: tabstripRow; property: "visible"; when: root.chromeHidden; value: false }
     Binding { target: toolbarRow; property: "visible"; when: root.chromeHidden; value: false }
@@ -50,6 +54,7 @@ Item {
     Binding { target: linkBarItem; property: "visible"; when: root.chromeHidden; value: false }
     Binding { target: downloadCenterItem; property: "visible"; when: root.chromeHidden; value: false }
     Binding { target: permissionBarItem; property: "visible"; when: root.chromeHidden; value: false }
+    Binding { target: popupBarItem; property: "visible"; when: root.chromeHidden; value: false }
 
     PermissionController {
         id: permissionControllerItem
@@ -270,5 +275,16 @@ Item {
         anchors.rightMargin: 12
         onAllowRequested: function (always) { permissionControllerItem.decide(true, always) }
         onDenyRequested: permissionControllerItem.decide(false, false)
+    }
+
+    PopupBlockedBar {
+        id: popupBarItem
+        anchors.top: permissionBarItem.visible ? permissionBarItem.bottom : parent.top
+        anchors.topMargin: permissionBarItem.visible ? 6 : 84
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        onOpenRequested: function (index) { root.popupOpenRequested(index) }
+        onAllowRequested: function (host) { root.popupHostAllowed(host) }
+        onDismissRequested: root.popupsDismissed()
     }
 }
