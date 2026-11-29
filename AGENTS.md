@@ -16,7 +16,7 @@ Tiny PyQt6 + Qt Quick/QML + QtWebEngine browser (macOS-only; Windows/Linux untes
 - `uv run mypy src tests`
 - `uv run pytest -q` (single file: `uv run pytest tests/test_utils.py -q`)
 - QML: `qmllint -I .venv/lib/python3.15/site-packages/PyQt6/Qt6/qml src/monobrowser/qml/Main.qml src/monobrowser/qml/chrome/*.qml src/monobrowser/qml/pip/*.qml src/monobrowser/qml/tabs/*.qml src/monobrowser/qml/MonoBrowserWebEngine/*.qml src/monobrowser/qml/WebTab.qml src/monobrowser/qml/Theme.qml` — the `-I` points at the Qt bundled with PyQt6; without it, `QtQuick` cannot be resolved. One known false positive remains on `Theme.qml` (see Gotchas).
-- Tests cover only `utils.py` (headless-safe: no QGuiApplication). QML/GUI code needs a display — don't add GUI tests.
+- Tests are headless: Python modules need no `QGuiApplication`; pure QML components are loaded with a session-scoped offscreen `QGuiApplication` (`tests/conftest.py`), which also compiles every `.qml` through PyQt6's engine and checks that all `bridge.<member>` references exist with matching slot arity (`tests/test_bridge_contract.py`). Don't add WebEngine/window/GUI tests — CI runners have no display/GPU.
 
 ## Releases
 

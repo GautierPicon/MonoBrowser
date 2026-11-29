@@ -1,7 +1,8 @@
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QSettings
+from PyQt6.QtCore import QByteArray, QProcess, QSettings
+from PyQt6.QtNetwork import QNetworkReply
 
 from monobrowser import adblock, bookmarks, history, session, utils
 from monobrowser.bridge import Bridge
@@ -276,3 +277,188 @@ def test_bookmarks_html_slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert "0 bookmarks" in bridge.bookmarksHtml()
     bookmarks.add("https://example.com/", "Example")
     assert "Example" in bridge.bookmarksHtml()
+
+
+def test_settings_properties_roundtrip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = QSettings(str(tmp_path / "session.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(session, "_SETTINGS", settings)
+    monkeypatch.setattr(session, "_adblock_enabled_cache", None)
+    monkeypatch.setattr(session, "_antitrack_enabled_cache", None)
+    bridge = Bridge()
+
+    assert bridge.restoreSession is True
+    setattr(bridge, "restoreSession", False)
+    assert bridge.restoreSession is False
+    assert session.restore_enabled() is False
+
+    assert bridge.themeMode == "system"
+    setattr(bridge, "themeMode", "DARK")
+    assert bridge.themeMode == "dark"
+    setattr(bridge, "themeMode", "unknown")
+    assert bridge.themeMode == "dark"
+
+    assert bridge.adblockEnabled is True
+    setattr(bridge, "adblockEnabled", False)
+    assert bridge.adblockEnabled is False
+
+    assert bridge.adblockCosmetic is False
+    setattr(bridge, "adblockCosmetic", True)
+    assert bridge.adblockCosmetic is True
+
+    assert bridge.version == utils.get_version()
+
+
+def test_internal_routes_for_settings_rows() -> None:
+    bridge = Bridge()
+    assert bridge.internalRoute(
+        "https://monobrowser.internal/remove-popup-host?host=example.com"
+    ) == ["remove-popup-host", "example.com"]
+    assert bridge.internalRoute(
+        "https://monobrowser.internal/revoke-permission"
+        "?origin=https%3A%2F%2Fexample.com&type=2"
+    ) == ["revoke-permission", "https://example.com|2"]
+
+
+def test_download_destination_slot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(utils, "download_directory", lambda: tmp_path)
+    bridge = Bridge()
+
+    assert bridge.downloadDestination("report.pdf", "https://example.com/") == [
+        str(tmp_path),
+        "report.pdf",
+    ]
+    assert bridge.downloadDestination("", "https://example.com/files/archive.zip") == [
+        str(tmp_path),
+        "archive.zip",
+    ]
+
+    (tmp_path / "report.pdf").write_bytes(b"x")
+    assert bridge.downloadDestination("report.pdf", "https://example.com/")[1] == (
+        "report (1).pdf"
+    )
+
+
+def test_reveal_download_slot(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, list[str]]] = []
+    monkeypatch.setattr(
+        QProcess,
+        "startDetached",
+        lambda program, arguments: calls.append((program, arguments)),
+    )
+    bridge = Bridge()
+
+    bridge.revealDownload("")
+    assert calls == []
+    bridge.revealDownload("/tmp/report.pdf")
+    assert calls == [("open", ["-R", "/tmp/report.pdf"])]
+
+
+def test_session_slots_via_bridge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = QSettings(str(tmp_path / "session.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(session, "_SETTINGS", settings)
+    bridge = Bridge()
+
+    assert bridge.loadSessionState() == {}
+    bridge.saveSession(
+        ["https://a.example", "https://b.example"], 5, 10, 20, 1200, 800, False
+    )
+    assert bridge.loadSessionState() == {
+        "urls": ["https://a.example", "https://b.example"],
+        "current_index": 1,
+        "geometry": {
+            "x": 10,
+            "y": 20,
+            "width": 1200,
+            "height": 800,
+            "maximized": False,
+        },
+    }
+
+
+class FakeReply:
+    def __init__(
+        self,
+        payload: str = "",
+        error: QNetworkReply.NetworkError = QNetworkReply.NetworkError.NoError,
+    ) -> None:
+        self.payload = payload
+        self.error_code = error
+        self.deleted = False
+
+    def error(self) -> QNetworkReply.NetworkError:
+        return self.error_code
+
+    def readAll(self) -> QByteArray:
+        return QByteArray(self.payload.encode("utf-8"))
+
+    def deleteLater(self) -> None:
+        self.deleted = True
+
+
+def test_suggestions_finished_emits_parsed_payload() -> None:
+    bridge = Bridge()
+    reply = FakeReply('["git", ["git status", "git log"]]')
+    setattr(bridge, "_suggestions_reply", reply)
+    received: list[tuple[str, list[str]]] = []
+    bridge.suggestionsReady.connect(
+        lambda query, values: received.append((query, list(values)))
+    )
+
+    bridge._onSuggestionsFinished(reply, "git")  # type: ignore[arg-type]
+
+    assert received == [("git", ["git status", "git log"])]
+    assert reply.deleted
+    assert getattr(bridge, "_suggestions_reply") is None
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        QNetworkReply.NetworkError.ContentNotFoundError,
+        QNetworkReply.NetworkError.OperationCanceledError,
+    ],
+)
+def test_suggestions_finished_stays_silent_on_error(
+    error: QNetworkReply.NetworkError,
+) -> None:
+    bridge = Bridge()
+    reply = FakeReply('["git", ["git status"]]', error)
+    setattr(bridge, "_suggestions_reply", reply)
+    received: list[tuple[str, list[str]]] = []
+    bridge.suggestionsReady.connect(
+        lambda query, values: received.append((query, list(values)))
+    )
+
+    bridge._onSuggestionsFinished(reply, "git")  # type: ignore[arg-type]
+
+    assert received == []
+    assert reply.deleted
+
+
+def test_suggestions_finished_ignores_stale_reply() -> None:
+    bridge = Bridge()
+    reply = FakeReply('["git", ["git status"]]')
+    received: list[tuple[str, list[str]]] = []
+    bridge.suggestionsReady.connect(
+        lambda query, values: received.append((query, list(values)))
+    )
+
+    bridge._onSuggestionsFinished(reply, "git")  # type: ignore[arg-type]
+
+    assert received == []
+    assert reply.deleted
+    assert getattr(bridge, "_suggestions_reply") is None
+
+
+def test_error_html_slot_uses_theme() -> None:
+    bridge = Bridge()
+    html = bridge.errorHtml("https://example.com/", "boom")
+    assert "boom" in html
+    assert utils.INTERNAL_RETRY_BASE in html
+    assert "{{" not in html

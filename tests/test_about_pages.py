@@ -1,4 +1,14 @@
+import re
+from html import unescape
+from urllib.parse import urlencode
+
 from monobrowser import about_pages, utils
+
+
+def link_target(html: str, label: str) -> str:
+    match = re.search(rf'href="([^"]+)"[^>]*>{label}</a>', html)
+    assert match is not None
+    return unescape(match.group(1))
 
 
 def test_version_html_embeds_version_and_icon() -> None:
@@ -165,3 +175,56 @@ def test_all_pages_embed_favicon_and_theme_attr() -> None:
     ):
         assert '<html lang="en" class="theme-dark">' in html
         assert "{{" not in html
+
+
+def test_settings_html_lists_permission_decisions() -> None:
+    html = about_pages.settings_html(
+        "google",
+        permissions=[
+            {"origin": "https://camera.example/page", "type": 2, "allow": True},
+            {"origin": "https://mic.example/", "type": 1, "allow": False},
+            {"origin": "https://bad.example/", "type": "2", "allow": True},
+            {"origin": "https://bad.example/", "type": True, "allow": True},
+            {"origin": "", "type": 2, "allow": True},
+            {"origin": "https://bad.example/", "type": 2, "allow": "yes"},
+        ],
+    )
+    assert "camera.example · Camera" in html
+    assert "Allowed for this site." in html
+    assert "mic.example · Microphone" in html
+    assert "Denied for this site." in html
+    assert "bad.example · Permission" in html
+    assert "type=0" in html
+    assert "No stored permissions" not in html
+    target = link_target(html, "Revoke")
+    assert target == utils.INTERNAL_REVOKE_PERMISSION_BASE + urlencode(
+        {"origin": "https://camera.example/page", "type": 2}
+    )
+    assert utils.internal_url_action(target) == (
+        "revoke-permission",
+        "https://camera.example/page|2",
+    )
+    assert "{{" not in html
+
+
+def test_settings_html_lists_popup_host_exceptions() -> None:
+    html = about_pages.settings_html(
+        "google", popup_hosts=["example.com", "other.example?a=1&b=2"]
+    )
+    assert "example.com" in html
+    assert "Pop-ups are always allowed on this site." in html
+    assert "No site exceptions" not in html
+    target = link_target(html, "Remove")
+    assert target.startswith(utils.INTERNAL_REMOVE_POPUP_HOST_BASE)
+    assert "&amp;" in html
+    assert utils.internal_url_action(target) == ("remove-popup-host", "example.com")
+    assert "{{" not in html
+
+
+def test_settings_html_empty_permission_and_popup_rows() -> None:
+    html = about_pages.settings_html("google")
+    assert "No stored permissions" in html
+    assert "Stored site decisions appear here." in html
+    assert "No site exceptions" in html
+    assert "Use “Always allow” on a blocked pop-up." in html
+    assert "{{" not in html
