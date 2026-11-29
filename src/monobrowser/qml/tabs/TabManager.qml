@@ -333,6 +333,17 @@ Item {
             loadAbout(view, "history")
             return
         }
+        if (action === "clear-bookmarks") {
+            bridge.clearBookmarks()
+            loadAbout(view, "bookmarks")
+            return
+        }
+        if (action === "remove-bookmark") {
+            if (param !== "")
+                bridge.removeBookmark(param)
+            loadAbout(view, "bookmarks")
+            return
+        }
         if (action === "revoke-permission") {
             var parts = param.split("|")
             if (parts.length === 2)
@@ -401,6 +412,18 @@ Item {
             controller.updatePipAvailability()
     }
 
+    function toggleBookmark() {
+        var view = currentView
+        if (!view || !bridge)
+            return
+        var url = String(view.url)
+        if (url === "" || url.indexOf("about:") === 0
+                || url.indexOf("https://monobrowser.internal") === 0)
+            return
+        bridge.toggleBookmark(url, view.title !== "" ? String(view.title) : "",
+                              view.historyIconHref || "")
+    }
+
     function openAbout(kind) {
         var index = addTab()
         var view = viewAt(index)
@@ -416,6 +439,8 @@ Item {
             view.loadHtml(bridge.versionHtml(), "about:version")
         else if (kind === "history")
             view.loadHtml(bridge.historyHtml(), "about:history")
+        else if (kind === "bookmarks")
+            view.loadHtml(bridge.bookmarksHtml(), "about:bookmarks")
         else
             view.loadHtml(bridge.newtabHtml(), "about:newtab")
     }
@@ -533,6 +558,8 @@ Item {
             loadAbout(target, "settings")
         else if (text === "about:history")
             loadAbout(target, "history")
+        else if (text === "about:bookmarks")
+            loadAbout(target, "bookmarks")
         else
             target.url = bridge.resolveAddress(text)
     }
@@ -543,7 +570,8 @@ Item {
             return
         var url = String(view.url)
         if (url === "about:settings" || url === "about:version"
-                || url === "about:history" || url === "about:newtab")
+                || url === "about:history" || url === "about:bookmarks"
+                || url === "about:newtab")
             loadAbout(view, url.substring(6))
         else if (bypassCache)
             view.reloadAndBypassCache()
@@ -563,6 +591,8 @@ Item {
                 loadAbout(view, "version")
             else if (u === "about:history")
                 loadAbout(view, "history")
+            else if (u === "about:bookmarks")
+                loadAbout(view, "bookmarks")
             else if (u === "about:newtab")
                 loadAbout(view, "newtab")
         }

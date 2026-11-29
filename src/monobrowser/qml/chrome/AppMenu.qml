@@ -155,6 +155,16 @@ Item {
             onTriggered: root.windowRef.toggleFullScreen()
         }
         Entry {
+            text: "Bookmarks"
+            shortcut: "⌘⇧B"
+            onTriggered: root.windowRef.openAbout("bookmarks")
+        }
+        Entry {
+            text: "Add Bookmark"
+            shortcut: "⌘D"
+            onTriggered: root.windowRef.toggleBookmark()
+        }
+        Entry {
             text: "History"
             onTriggered: root.windowRef.openAbout("history")
         }

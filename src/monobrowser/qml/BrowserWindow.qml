@@ -51,6 +51,7 @@ Window {
     function reopenClosedTab() { tabManager.reopenClosedTab() }
     function reloadIgnoringCache() { tabManager.reloadCurrent(true) }
     function openAbout(kind) { tabManager.openAbout(kind) }
+    function toggleBookmark() { tabManager.toggleBookmark() }
     function togglePip() { pipController.togglePip() }
 
     function viewAt(index) { return tabManager.viewAt(index) }
@@ -204,6 +205,8 @@ Window {
         onReloadIgnoringCacheRequested: window.reloadIgnoringCache()
         onStopRequested: if (window.currentView) window.currentView.stop()
         onPipRequested: window.togglePip()
+        onBookmarkRequested: window.toggleBookmark()
+        onBookmarkActivated: function (url) { tabManager.navigate(url) }
         onPopupOpenRequested: function (index) { tabManager.openBlockedPopup(index) }
         onPopupHostAllowed: function (host) { tabManager.allowPopupHost(host) }
         onPopupsDismissed: tabManager.clearBlockedPopups()
@@ -227,6 +230,8 @@ Window {
     Shortcut { sequences: ["Ctrl+Shift+R"]; onActivated: window.reloadIgnoringCache() }
     Shortcut { sequences: ["Ctrl+Alt+Left"]; onActivated: tabManager.cycleTab(-1) }
     Shortcut { sequences: ["Ctrl+Alt+Right"]; onActivated: tabManager.cycleTab(1) }
+    Shortcut { sequences: ["Ctrl+D"]; onActivated: tabManager.toggleBookmark() }
+    Shortcut { sequences: ["Ctrl+Shift+B"]; onActivated: tabManager.openAbout("bookmarks") }
     Shortcut { sequences: ["Ctrl+Shift+P"]; onActivated: window.togglePip() }
     Shortcut { sequences: ["Ctrl+Shift+M"]; onActivated: tabManager.toggleTabMute(tabManager.currentIndex) }
     Shortcut {

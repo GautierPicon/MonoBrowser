@@ -30,7 +30,8 @@ Item {
         }
         for (let i = 0; i < urls.length; ++i) {
             let u = String(urls[i])
-            if (u === "about:settings" || u === "about:version" || u === "about:history") {
+            if (u === "about:settings" || u === "about:version"
+                    || u === "about:history" || u === "about:bookmarks") {
                 let aboutIndex = host.addTab()
                 let aboutView = host.viewAt(aboutIndex)
                 if (aboutView) {
@@ -39,6 +40,8 @@ Item {
                         kind = "version"
                     else if (u === "about:history")
                         kind = "history"
+                    else if (u === "about:bookmarks")
+                        kind = "bookmarks"
                     host.loadAbout(aboutView, kind)
                 }
             } else if (u === "" || u.indexOf("about:") === 0

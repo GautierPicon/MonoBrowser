@@ -155,6 +155,21 @@ MenuBar {
     }
 
     Menu {
+        title: "Bookmarks"
+
+        MenuItem {
+            text: "Show Bookmarks"
+            enabled: bar.target !== null
+            onTriggered: bar.target.openAbout("bookmarks")
+        }
+        MenuItem {
+            text: "Add Bookmark"
+            enabled: bar.target !== null
+            onTriggered: bar.target.toggleBookmark()
+        }
+    }
+
+    Menu {
         title: "Window"
 
         MenuItem {

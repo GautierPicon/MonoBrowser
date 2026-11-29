@@ -9,8 +9,17 @@ from AppKit import NSApplication
 from PyQt6.QtCore import QObject, QProcess, QTimer, QUrl, pyqtSignal, pyqtSlot
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-from monobrowser import adblock, history, session, suggestions, titlebar, utils
+from monobrowser import (
+    adblock,
+    bookmarks,
+    history,
+    session,
+    suggestions,
+    titlebar,
+    utils,
+)
 from monobrowser.about_pages import (
+    bookmarks_html,
     error_html,
     history_html,
     newtab_html,
@@ -31,6 +40,7 @@ class Bridge(QObject):
     antitrackEnabledChanged = pyqtSignal(arguments=())
     suggestionsEnabledChanged = pyqtSignal(arguments=())
     popupBlockingChanged = pyqtSignal(arguments=())
+    bookmarksChanged = pyqtSignal(arguments=())
     suggestionsReady = pyqtSignal(str, "QStringList", arguments=())
 
     def __init__(self, parent: Bridge | None = None) -> None:
@@ -147,7 +157,7 @@ class Bridge(QObject):
 
     def _known_hosts(self) -> set[str]:
         hosts: set[str] = set()
-        for entry in history.entries():
+        for entry in history.entries() + bookmarks.entries():
             host = QUrl(str(entry.get("url", ""))).host().lower()
             if host:
                 hosts.add(host)
@@ -261,6 +271,53 @@ class Bridge(QObject):
     @pyqtSlot(result="QString")
     def historyHtml(self) -> str:
         return history_html(session.theme_mode())
+
+    @pyqtSlot(result="QString")
+    def bookmarksHtml(self) -> str:
+        return bookmarks_html(session.theme_mode())
+
+    @pyqtSlot(str, str, str, result="bool")
+    def toggleBookmark(self, url: str, title: str = "", icon: str = "") -> bool:
+        before = bookmarks.is_bookmarked(url)
+        added = bookmarks.toggle(url, title, icon)
+        if bookmarks.is_bookmarked(url) != before:
+            self.bookmarksChanged.emit()
+        return added
+
+    @pyqtSlot(str, result="bool")
+    def isBookmarked(self, url: str) -> bool:
+        return bookmarks.is_bookmarked(url)
+
+    @pyqtSlot(str, int, result="QVariantList")
+    def bookmarkMatches(self, text: str, limit: int) -> list[dict[str, Any]]:
+        return bookmarks.suggest(text, limit)
+
+    @pyqtSlot(result="QVariantList")
+    def bookmarkEntries(self) -> list[dict[str, Any]]:
+        entries: list[dict[str, Any]] = []
+        for item in bookmarks.entries():
+            url = str(item.get("url", "") or "")
+            sources = bookmarks.icon_sources(url, item.get("icon", ""))
+            entries.append(
+                {
+                    "id": str(item.get("id", "") or ""),
+                    "url": url,
+                    "title": str(item.get("title", "") or "") or url,
+                    "icon": sources[0] if sources else "",
+                    "fallbackIcon": sources[1] if len(sources) > 1 else "",
+                }
+            )
+        return entries
+
+    @pyqtSlot(str)
+    def removeBookmark(self, entry_id: str) -> None:
+        if bookmarks.remove(entry_id):
+            self.bookmarksChanged.emit()
+
+    @pyqtSlot()
+    def clearBookmarks(self) -> None:
+        bookmarks.clear()
+        self.bookmarksChanged.emit()
 
     @pyqtSlot(str, str, str)
     def recordHistory(self, url: str, title: str = "", icon: str = "") -> None:

@@ -3,8 +3,14 @@ from pathlib import Path
 import pytest
 from PyQt6.QtCore import QSettings
 
-from monobrowser import adblock, history, session, utils
+from monobrowser import adblock, bookmarks, history, session, utils
 from monobrowser.bridge import Bridge
+
+
+@pytest.fixture(autouse=True)
+def isolated_bookmarks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = QSettings(str(tmp_path / "bookmarks.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(bookmarks, "_SETTINGS", settings)
 
 
 def test_resolve_address_uses_search_engine() -> None:
@@ -198,3 +204,68 @@ def test_html_helpers() -> None:
     setattr(bridge, "searchEngine", "google")
     assert 'class="segment selected"' in bridge.settingsHtml()
     assert utils.get_version() in bridge.versionHtml()
+
+
+def test_bookmark_slots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = QSettings(str(tmp_path / "bookmarks.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(bookmarks, "_SETTINGS", settings)
+    bridge = Bridge()
+
+    assert bridge.toggleBookmark("https://github.com/foo", "GitHub") is True
+    assert bridge.isBookmarked("https://github.com/foo") is True
+    assert bridge.isBookmarked("https://other.example/") is False
+    matches = bridge.bookmarkMatches("git", 5)
+    assert len(matches) == 1
+    assert matches[0]["source"] == "bookmark"
+    assert matches[0]["url"] == "https://github.com/foo"
+
+    entry_id = bookmarks.entries()[0]["id"]
+    bridge.removeBookmark(entry_id)
+    assert bridge.isBookmarked("https://github.com/foo") is False
+
+    bridge.toggleBookmark("https://example.com/", "Example")
+    assert bridge.isBookmarked("https://example.com/") is True
+    bridge.clearBookmarks()
+    assert bridge.bookmarkMatches("example", 5) == []
+
+
+def test_bookmark_hosts_feed_input_intent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = QSettings(str(tmp_path / "bookmarks.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(bookmarks, "_SETTINGS", settings)
+    bookmarks.add("https://intranet.local/page", "Intranet")
+    bridge = Bridge()
+    assert bridge.inputIntent("intranet.local") == "url"
+
+
+def test_bookmark_entries_slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = QSettings(str(tmp_path / "bookmarks.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(bookmarks, "_SETTINGS", settings)
+    bridge = Bridge()
+
+    assert bridge.bookmarkEntries() == []
+    bookmarks.add("https://example.com/page", "Example")
+    entries = bridge.bookmarkEntries()
+    assert len(entries) == 1
+    assert entries[0]["url"] == "https://example.com/page"
+    assert entries[0]["title"] == "Example"
+    assert entries[0]["icon"] == "https://example.com/favicon.ico"
+    assert entries[0]["fallbackIcon"] == ""
+    assert entries[0]["id"]
+
+    bookmarks.add("https://other.example/", "Other", "https://other.example/icon.png")
+    others = {entry["url"]: entry for entry in bridge.bookmarkEntries()}[
+        "https://other.example/"
+    ]
+    assert others["icon"] == "https://other.example/favicon.ico"
+    assert others["fallbackIcon"] == "https://other.example/icon.png"
+
+
+def test_bookmarks_html_slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = QSettings(str(tmp_path / "bookmarks.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(bookmarks, "_SETTINGS", settings)
+    bridge = Bridge()
+    assert "0 bookmarks" in bridge.bookmarksHtml()
+    bookmarks.add("https://example.com/", "Example")
+    assert "Example" in bridge.bookmarksHtml()

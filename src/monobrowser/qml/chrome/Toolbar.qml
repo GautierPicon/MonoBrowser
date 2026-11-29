@@ -20,6 +20,7 @@ RowLayout {
     property int suggestLimit: 8
     property string typedText: ""
     property string inputIntent: "query"
+    property bool bookmarked: false
 
     readonly property bool secure: !certificateError && address.indexOf("https://") === 0
     readonly property bool insecure: certificateError || address.indexOf("http://") === 0
@@ -32,6 +33,7 @@ RowLayout {
     signal stopRequested()
     signal addressSubmitted(string text)
     signal pipRequested()
+    signal bookmarkRequested()
 
     spacing: 2
 
@@ -43,6 +45,16 @@ RowLayout {
     function refreshHistory(back, forward) {
         root.canGoBack = back
         root.canGoForward = forward
+    }
+
+    function refreshBookmark() {
+        var url = root.address
+        if (!root.bridge || url === "" || url.indexOf("about:") === 0
+                || url.indexOf("https://monobrowser.internal") === 0) {
+            root.bookmarked = false
+            return
+        }
+        root.bookmarked = root.bridge.isBookmarked(url)
     }
 
     function displayAddress(value) {
@@ -63,6 +75,7 @@ RowLayout {
         suggestTimer.stop()
         searchDebounce.stop()
         localModel.clear()
+        bookmarkModel.clear()
         searchModel.clear()
         suggestModel.clear()
     }
@@ -83,6 +96,17 @@ RowLayout {
             localModel.append({
                 url: String(match.url),
                 title: String(match.title)
+            })
+        }
+        var saved = root.bridge.bookmarkMatches(query, root.suggestLimit)
+        bookmarkModel.clear()
+        for (var b = 0; b < saved.length; ++b) {
+            var item = saved[b]
+            if (root.inputIntent === "url" && item.matched !== "url")
+                continue
+            bookmarkModel.append({
+                url: String(item.url),
+                title: String(item.title)
             })
         }
         root.rebuildSuggestions()
@@ -119,8 +143,32 @@ RowLayout {
                 header: false
             })
         }
+        var seen = {}
+        if (bookmarkModel.count > 0) {
+            suggestModel.append({
+                url: "",
+                title: "Bookmarks",
+                query: "",
+                header: true
+            })
+            for (var b = 0; b < bookmarkModel.count; ++b) {
+                var saved = bookmarkModel.get(b)
+                if (seen[saved.url])
+                    continue
+                seen[saved.url] = true
+                suggestModel.append({
+                    url: saved.url,
+                    title: saved.title,
+                    query: "",
+                    header: false
+                })
+            }
+        }
         for (var i = 0; i < localModel.count; ++i) {
             var local = localModel.get(i)
+            if (seen[local.url])
+                continue
+            seen[local.url] = true
             suggestModel.append({
                 url: local.url,
                 title: local.title,
@@ -177,6 +225,7 @@ RowLayout {
 
     onAddressChanged: {
         root.clearSuggestions()
+        root.refreshBookmark()
         if (!addressInput.activeFocus)
             addressInput.text = displayAddress(root.address)
         else if (!root.editing)
@@ -198,6 +247,7 @@ RowLayout {
     }
 
     ListModel { id: localModel }
+    ListModel { id: bookmarkModel }
     ListModel { id: searchModel }
 
     Connections {
@@ -222,6 +272,12 @@ RowLayout {
             searchModel.clear()
             searchDebounce.stop()
             root.rebuildSuggestions()
+        }
+
+        function onBookmarksChanged() {
+            root.refreshBookmark()
+            if (addressInput.activeFocus)
+                root.refreshSuggestions()
         }
     }
 
@@ -257,6 +313,16 @@ RowLayout {
         bridge: root.bridge
         tip: root.pipActive ? "Exit Picture in Picture" : "Picture in Picture"
         onClicked: root.pipRequested()
+    }
+
+    NavButton {
+        visible: root.address !== "" && root.address.indexOf("about:") !== 0
+                 && root.address.indexOf("https://monobrowser.internal") !== 0
+        enabled: root.bridge !== null
+        iconName: root.bookmarked ? "svg/bookmark-filled.svg" : "svg/bookmark.svg"
+        bridge: root.bridge
+        tip: root.bookmarked ? "Remove Bookmark" : "Add Bookmark"
+        onClicked: root.bookmarkRequested()
     }
 
     Rectangle {

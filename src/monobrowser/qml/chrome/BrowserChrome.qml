@@ -27,6 +27,7 @@ Item {
     readonly property var permissionBar: permissionBarItem
     readonly property var permissionController: permissionControllerItem
     readonly property var popupBar: popupBarItem
+    readonly property var bookmarkBar: bookmarkBarItem
 
     signal tabClicked(int index)
     signal tabClosed(int index)
@@ -43,6 +44,8 @@ Item {
     signal reloadIgnoringCacheRequested()
     signal stopRequested()
     signal pipRequested()
+    signal bookmarkRequested()
+    signal bookmarkActivated(string url)
     signal faviconError(int index)
     signal popupOpenRequested(int index)
     signal popupHostAllowed(string host)
@@ -129,6 +132,7 @@ Item {
                 onReloadIgnoringCacheRequested: root.reloadIgnoringCacheRequested()
                 onStopRequested: root.stopRequested()
                 onPipRequested: root.pipRequested()
+                onBookmarkRequested: root.bookmarkRequested()
                 onAddressSubmitted: function (text) { root.addressSubmitted(text) }
             }
         }
@@ -136,6 +140,7 @@ Item {
         ProgressBar {
             id: loadingBarItem
             visible: false
+            z: 2
             width: parent.width
             implicitHeight: 3
             indeterminate: false
@@ -149,12 +154,21 @@ Item {
             }
         }
 
+        BookmarkBar {
+            id: bookmarkBarItem
+            width: parent.width
+            visible: !root.chromeHidden && bookmarkBarItem.count > 0
+            bridge: root.bridge
+            onActivated: function (url) { root.bookmarkActivated(url) }
+        }
+
         Item {
             id: contentAreaItem
             width: parent.width
             height: parent.height
                     - (tabstripRow.visible ? tabstripRow.height : 0)
                     - (toolbarRow.visible ? toolbarRow.height : 0)
+                    - (bookmarkBarItem.visible ? bookmarkBarItem.height : 0)
                     - (loadingBarItem.visible ? loadingBarItem.implicitHeight : 0)
             clip: true
 
