@@ -129,6 +129,12 @@ Item {
             onTriggered: root.windowRef.addTab()
         }
         Entry {
+            text: "New Private Window"
+            shortcut: "⌘⇧N"
+            enabled: root.windowRef !== null && root.windowRef.windowManager !== null
+            onTriggered: root.windowRef.windowManager.newPrivateWindow()
+        }
+        Entry {
             text: "Reopen Closed Tab"
             shortcut: "⌘⇧T"
             enabled: root.windowRef !== null && root.windowRef.closedCount > 0
@@ -141,6 +147,7 @@ Item {
         }
         Entry {
             text: "Move Tab to New Window"
+            enabled: root.windowRef !== null && !root.windowRef.isPrivate
             onTriggered: root.windowRef.detachCurrentTab()
         }
         Entry {
@@ -162,6 +169,7 @@ Item {
         Entry {
             text: "Add Bookmark"
             shortcut: "⌘D"
+            enabled: root.windowRef !== null && !root.windowRef.isPrivate
             onTriggered: root.windowRef.toggleBookmark()
         }
         Entry {

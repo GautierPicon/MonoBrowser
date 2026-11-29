@@ -9,6 +9,7 @@ Item {
     id: root
 
     property var bridge: null
+    property var privateProfile: null
     property var activeDownloads: ({})
 
     readonly property int maxVisible: 3
@@ -88,36 +89,49 @@ Item {
         }
     }
 
+    function acceptDownload(download) {
+        if (!root.bridge) {
+            download.cancel()
+            return
+        }
+        const dest = root.bridge.downloadDestination(
+            download.suggestedFileName, String(download.url))
+        download.downloadDirectory = dest[0]
+        download.downloadFileName = dest[1]
+        downloads.insert(0, {
+            downloadId: download.id,
+            name: dest[1],
+            path: dest[0] + "/" + dest[1],
+            received: 0,
+            total: download.totalBytes,
+            state: "running",
+            error: ""
+        })
+        while (downloads.count > root.maxVisible)
+            downloads.remove(downloads.count - 1)
+        const tracker = trackerComponent.createObject(root, { download: download })
+        if (tracker) {
+            const map = root.activeDownloads
+            map[download.id] = tracker
+            root.activeDownloads = map
+        }
+        download.accept()
+    }
+
     Connections {
         target: WebEngine.defaultProfile
 
         function onDownloadRequested(download) {
-            if (!root.bridge) {
-                download.cancel()
-                return
-            }
-            const dest = root.bridge.downloadDestination(
-                download.suggestedFileName, String(download.url))
-            download.downloadDirectory = dest[0]
-            download.downloadFileName = dest[1]
-            downloads.insert(0, {
-                downloadId: download.id,
-                name: dest[1],
-                path: dest[0] + "/" + dest[1],
-                received: 0,
-                total: download.totalBytes,
-                state: "running",
-                error: ""
-            })
-            while (downloads.count > root.maxVisible)
-                downloads.remove(downloads.count - 1)
-            const tracker = trackerComponent.createObject(root, { download: download })
-            if (tracker) {
-                const map = root.activeDownloads
-                map[download.id] = tracker
-                root.activeDownloads = map
-            }
-            download.accept()
+            root.acceptDownload(download)
+        }
+    }
+
+    Connections {
+        target: root.privateProfile
+        ignoreUnknownSignals: true
+
+        function onDownloadRequested(download) {
+            root.acceptDownload(download)
         }
     }
 

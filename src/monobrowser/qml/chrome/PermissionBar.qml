@@ -6,6 +6,7 @@ Rectangle {
 
     property string origin: ""
     property string feature: ""
+    property bool isPrivate: false
 
     readonly property string host: {
         var text = root.origin.replace(/^https?:\/\//, "").replace(/\/$/, "")
@@ -84,6 +85,7 @@ Rectangle {
                 onTapped: root.denyRequested()
             }
             ActionButton {
+                visible: !root.isPrivate
                 label: "Always allow"
                 onTapped: root.allowRequested(true)
             }

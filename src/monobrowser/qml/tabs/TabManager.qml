@@ -25,6 +25,8 @@ Item {
         currentIndex >= 0 && currentIndex < views.length ? views[currentIndex] : null
 
     readonly property var bridge: host ? host.bridge : null
+    readonly property bool isPrivate: host ? host.isPrivate === true : false
+    readonly property var privateProfile: host ? host.privateProfile : null
     readonly property var windowRef: host
     readonly property Item contentArea: host ? host.contentArea : null
     readonly property var navBar: windowRef ? windowRef.navBar : null
@@ -152,7 +154,7 @@ Item {
     }
 
     function allowPopupHost(host) {
-        if (bridge && host)
+        if (!manager.isPrivate && bridge && host)
             bridge.setPopupAllowed(host)
     }
 
@@ -212,10 +214,12 @@ Item {
     }
 
     function createView() {
-        var view = tabViewComponent.createObject(contentArea,
-                                                  { tabIndex: views.length,
-                                                    bridge: manager.bridge,
-                                                    cosmeticCss: manager.adblockCosmetic })
+        var props = { tabIndex: views.length,
+                      bridge: manager.bridge,
+                      cosmeticCss: manager.adblockCosmetic }
+        if (manager.isPrivate && manager.privateProfile)
+            props.profile = manager.privateProfile
+        var view = tabViewComponent.createObject(contentArea, props)
         if (view === null) {
             console.warn("WebTab.qml: failed to create tab view")
             return null
@@ -263,6 +267,17 @@ Item {
         var route = bridge.internalRoute(text)
         var action = route[0]
         var param = route[1]
+
+        if (manager.isPrivate && action !== "" && action !== "retry"
+                && action !== "search") {
+            if (action === "remove-history" || action === "clear-history")
+                loadAbout(view, "history")
+            else if (action === "remove-bookmark" || action === "clear-bookmarks")
+                loadAbout(view, "bookmarks")
+            else
+                loadAbout(view, "settings")
+            return
+        }
 
         if (action === "retry") {
             if (param !== "")
@@ -366,8 +381,9 @@ Item {
         setRole(index, "url", text)
         setRole(index, "loading", view.loading)
         faviconPoller.refreshIcon(view)
-        bridge.recordHistory(text, view.title !== "" ? String(view.title) : "",
-                             view.historyIconHref || "")
+        if (!manager.isPrivate)
+            bridge.recordHistory(text, view.title !== "" ? String(view.title) : "",
+                                 view.historyIconHref || "")
 
         if (view !== currentView)
             return
@@ -414,7 +430,7 @@ Item {
 
     function toggleBookmark() {
         var view = currentView
-        if (!view || !bridge)
+        if (manager.isPrivate || !view || !bridge)
             return
         var url = String(view.url)
         if (url === "" || url.indexOf("about:") === 0
@@ -459,7 +475,8 @@ Item {
         if (view !== null && controller && view === controller.pipView)
             controller.exitPip()
         var closedUrl = view !== null ? String(view.url) : ""
-        if (view !== null && closedUrl !== "" && closedUrl.indexOf("about:") !== 0) {
+        if (!manager.isPrivate && view !== null && closedUrl !== ""
+                && closedUrl.indexOf("about:") !== 0) {
             closedTabs.push({
                 title: view.title !== "" ? view.title : closedUrl,
                 url: closedUrl,
@@ -507,7 +524,7 @@ Item {
     }
 
     function reopenClosedTab() {
-        if (closedTabs.length === 0)
+        if (manager.isPrivate || closedTabs.length === 0)
             return
         var item = closedTabs.pop()
         closedCount = closedTabs.length

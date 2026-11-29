@@ -7,6 +7,7 @@ Rectangle {
     id: root
 
     property var entries: []
+    property bool isPrivate: false
 
     signal openRequested(int index)
     signal allowRequested(string host)
@@ -111,6 +112,7 @@ Rectangle {
 
                 ActionButton {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: !root.isPrivate
                     label: "Always"
                     onTapped: root.allowRequested(popupRow.host)
                 }

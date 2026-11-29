@@ -21,6 +21,7 @@ RowLayout {
     property string typedText: ""
     property string inputIntent: "query"
     property bool bookmarked: false
+    property bool isPrivate: false
 
     readonly property bool secure: !certificateError && address.indexOf("https://") === 0
     readonly property bool insecure: certificateError || address.indexOf("http://") === 0
@@ -49,7 +50,7 @@ RowLayout {
 
     function refreshBookmark() {
         var url = root.address
-        if (!root.bridge || url === "" || url.indexOf("about:") === 0
+        if (root.isPrivate || !root.bridge || url === "" || url.indexOf("about:") === 0
                 || url.indexOf("https://monobrowser.internal") === 0) {
             root.bookmarked = false
             return
@@ -82,7 +83,7 @@ RowLayout {
 
     function refreshSuggestions() {
         var query = addressInput.text.trim()
-        if (!root.bridge || query === "") {
+        if (root.isPrivate || !root.bridge || query === "") {
             root.clearSuggestions()
             return
         }
@@ -316,7 +317,8 @@ RowLayout {
     }
 
     NavButton {
-        visible: root.address !== "" && root.address.indexOf("about:") !== 0
+        visible: !root.isPrivate && root.address !== ""
+                 && root.address.indexOf("about:") !== 0
                  && root.address.indexOf("https://monobrowser.internal") !== 0
         enabled: root.bridge !== null
         iconName: root.bookmarked ? "svg/bookmark-filled.svg" : "svg/bookmark.svg"

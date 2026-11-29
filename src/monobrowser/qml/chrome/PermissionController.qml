@@ -5,6 +5,7 @@ QtObject {
 
     property var bridge: null
     property var bar: null
+    property bool isPrivate: false
     property var queue: []
     property var current: null
 
@@ -13,7 +14,8 @@ QtObject {
             return
         var type = Number(permission.permissionType)
         var origin = String(permission.origin)
-        var decision = root.bridge ? root.bridge.permissionDecision(origin, type) : ""
+        var decision = !root.isPrivate && root.bridge
+                       ? root.bridge.permissionDecision(origin, type) : ""
         if (decision === "allow") {
             permission.grant()
             return
@@ -66,7 +68,7 @@ QtObject {
         var item = root.current
         root.current = null
         if (item) {
-            if (persist && root.bridge)
+            if (persist && !root.isPrivate && root.bridge)
                 root.bridge.setPermissionDecision(item.origin, item.type, allow)
             if (allow)
                 item.permission.grant()

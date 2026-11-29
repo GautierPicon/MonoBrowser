@@ -10,6 +10,8 @@ Item {
     property string address: ""
     property var bridge: null
     property var windowRef: null
+    property bool isPrivate: false
+    property var privateProfile: null
     property bool pipActive: false
     property bool pipDetached: false
     property bool canPip: false
@@ -64,6 +66,7 @@ Item {
         id: permissionControllerItem
         bridge: root.bridge
         bar: permissionBarItem
+        isPrivate: root.isPrivate
     }
 
     Column {
@@ -76,11 +79,42 @@ Item {
             height: 40
             color: Theme.tabstripBg
 
+            Item {
+                id: privateBadgeSlot
+                anchors.right: appMenu.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.isPrivate ? privateBadge.implicitWidth : 0
+                height: 20
+
+                Rectangle {
+                    id: privateBadge
+                    anchors.centerIn: parent
+                    visible: root.isPrivate
+                    implicitWidth: privateLabel.implicitWidth + 14
+                    implicitHeight: 20
+                    width: implicitWidth
+                    height: implicitHeight
+                    radius: 10
+                    color: Theme.urlbarBg
+                    border.width: 1
+                    border.color: Theme.border
+
+                    Text {
+                        id: privateLabel
+                        anchors.centerIn: parent
+                        text: "Private"
+                        color: Theme.textActive
+                        font.pixelSize: 11
+                    }
+                }
+            }
+
             TabStrip {
                 id: tabstrip
                 anchors.left: parent.left
                 anchors.leftMargin: 78
-                anchors.right: appMenu.left
+                anchors.right: privateBadgeSlot.left
                 anchors.rightMargin: 4
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
@@ -124,6 +158,7 @@ Item {
                 anchors.rightMargin: 6
                 address: root.address
                 bridge: root.bridge
+                isPrivate: root.isPrivate
                 canPip: root.canPip
                 pipActive: root.pipActive
                 onBackRequested: root.backRequested()
@@ -232,6 +267,7 @@ Item {
                 anchors.bottomMargin: 12
                 z: 70
                 bridge: root.bridge
+                privateProfile: root.privateProfile
             }
 
             Rectangle {
@@ -286,6 +322,7 @@ Item {
 
     PermissionBar {
         id: permissionBarItem
+        isPrivate: root.isPrivate
         anchors.top: parent.top
         anchors.topMargin: 84
         anchors.right: parent.right
@@ -296,6 +333,7 @@ Item {
 
     PopupBlockedBar {
         id: popupBarItem
+        isPrivate: root.isPrivate
         anchors.top: permissionBarItem.visible ? permissionBarItem.bottom : parent.top
         anchors.topMargin: permissionBarItem.visible ? 6 : 84
         anchors.right: parent.right

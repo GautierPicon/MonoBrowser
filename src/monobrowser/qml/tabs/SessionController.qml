@@ -14,6 +14,10 @@ Item {
     function restoreSessionOrNewTab() {
         if (!windowRef)
             return
+        if (host.isPrivate) {
+            host.addTab()
+            return
+        }
         var state = bridge ? bridge.loadSessionState() : null
         var urls = state && state.urls ? state.urls : null
         var ok = bridge && bridge.restoreSession && urls && urls.length > 0
@@ -58,7 +62,7 @@ Item {
     }
 
     function saveSessionState() {
-        if (!bridge || !windowRef)
+        if (!bridge || !windowRef || host.isPrivate)
             return
         var urls = []
         for (let i = 0; i < host.views.length; ++i) {

@@ -262,6 +262,13 @@ def test_bookmark_entries_slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     assert others["fallbackIcon"] == "https://other.example/icon.png"
 
 
+def test_release_private_profile_without_profile() -> None:
+    bridge = Bridge()
+    assert getattr(bridge, "_private_profile") is None
+    bridge.releasePrivateProfile()
+    assert getattr(bridge, "_private_profile") is None
+
+
 def test_bookmarks_html_slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = QSettings(str(tmp_path / "bookmarks.ini"), QSettings.Format.IniFormat)
     monkeypatch.setattr(bookmarks, "_SETTINGS", settings)

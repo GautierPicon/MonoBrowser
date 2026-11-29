@@ -8,6 +8,8 @@ import PyQt6.QtCore as QtCore
 from AppKit import NSApplication
 from PyQt6.QtCore import QObject, QProcess, QTimer, QUrl, pyqtSignal, pyqtSlot
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
+from PyQt6.QtWebEngineCore import QWebEngineUrlRequestInterceptor
+from PyQt6.QtWebEngineQuick import QQuickWebEngineProfile
 
 from monobrowser import (
     adblock,
@@ -41,6 +43,7 @@ class Bridge(QObject):
     suggestionsEnabledChanged = pyqtSignal(arguments=())
     popupBlockingChanged = pyqtSignal(arguments=())
     bookmarksChanged = pyqtSignal(arguments=())
+    privateProfileChanged = pyqtSignal(arguments=())
     suggestionsReady = pyqtSignal(str, "QStringList", arguments=())
 
     def __init__(self, parent: Bridge | None = None) -> None:
@@ -48,6 +51,8 @@ class Bridge(QObject):
         self._search_engine = utils.DEFAULT_SEARCH_ENGINE
         self._suggestions_manager: QNetworkAccessManager | None = None
         self._suggestions_reply: QNetworkReply | None = None
+        self._private_profile: QQuickWebEngineProfile | None = None
+        self._private_interceptor: QWebEngineUrlRequestInterceptor | None = None
         self._suggestions_timer = QTimer(self)
         self._suggestions_timer.setSingleShot(True)
         self._suggestions_timer.timeout.connect(self._abortSuggestions)
@@ -154,6 +159,36 @@ class Bridge(QObject):
     @pyqtProperty(str)
     def version(self) -> str:
         return utils.get_version()
+
+    @pyqtProperty(QtCore.QObject, notify=privateProfileChanged)
+    def privateProfile(self) -> QQuickWebEngineProfile | None:
+        if self._private_profile is None:
+            profile = QQuickWebEngineProfile()
+            profile.setPersistentPermissionsPolicy(
+                QQuickWebEngineProfile.PersistentPermissionsPolicy.AskEveryTime
+            )
+            if self._private_interceptor is not None:
+                profile.setUrlRequestInterceptor(self._private_interceptor)
+            self._private_profile = profile
+            self.privateProfileChanged.emit()
+        return self._private_profile
+
+    def setPrivateProfileInterceptor(
+        self, interceptor: QWebEngineUrlRequestInterceptor
+    ) -> None:
+        self._private_interceptor = interceptor
+        profile = self._private_profile
+        if profile is not None:
+            profile.setUrlRequestInterceptor(interceptor)
+
+    @pyqtSlot()
+    def releasePrivateProfile(self) -> None:
+        profile = self._private_profile
+        if profile is None:
+            return
+        self._private_profile = None
+        profile.deleteLater()
+        self.privateProfileChanged.emit()
 
     def _known_hosts(self) -> set[str]:
         hosts: set[str] = set()

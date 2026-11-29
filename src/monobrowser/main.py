@@ -29,7 +29,8 @@ def main():
     profile.setPersistentPermissionsPolicy(
         QQuickWebEngineProfile.PersistentPermissionsPolicy.AskEveryTime
     )
-    profile.setUrlRequestInterceptor(AdblockInterceptor(app))
+    interceptor = AdblockInterceptor(app)
+    profile.setUrlRequestInterceptor(interceptor)
 
     signalWakeup = QTimer()
     signalWakeup.timeout.connect(lambda: None)
@@ -47,6 +48,7 @@ def main():
     )
     engine.addImportPath(str(QML_DIR))
     bridge = Bridge()
+    bridge.setPrivateProfileInterceptor(interceptor)
     engine.setInitialProperties({"bridge": bridge})
 
     main_qml = qml_path("Main.qml")

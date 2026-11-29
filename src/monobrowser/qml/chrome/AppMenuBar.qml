@@ -54,6 +54,11 @@ MenuBar {
             enabled: bar.windowManager !== null
             onTriggered: bar.windowManager.newWindow()
         }
+        MenuItem {
+            text: "New Private Window"
+            enabled: bar.windowManager !== null
+            onTriggered: bar.windowManager.newPrivateWindow()
+        }
         MenuSeparator {}
         MenuItem {
             text: "Reopen Closed Tab"
@@ -62,7 +67,8 @@ MenuBar {
         }
         MenuItem {
             text: "Move Tab to New Window"
-            enabled: bar.target !== null && bar.target.tabsModel.count > 1
+            enabled: bar.target !== null && !bar.target.isPrivate
+                     && bar.target.tabsModel.count > 1
             onTriggered: bar.target.detachCurrentTab()
         }
         MenuSeparator {}
@@ -164,7 +170,7 @@ MenuBar {
         }
         MenuItem {
             text: "Add Bookmark"
-            enabled: bar.target !== null
+            enabled: bar.target !== null && !bar.target.isPrivate
             onTriggered: bar.target.toggleBookmark()
         }
     }

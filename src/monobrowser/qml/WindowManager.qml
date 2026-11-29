@@ -30,6 +30,45 @@ QtObject {
         return windowManagerHost.activeWindow || windowManagerHost.primary
     }
 
+    function hasPrivateWindow() {
+        if (windowManagerHost.primary && windowManagerHost.primary.isPrivate)
+            return true
+        for (var i = 0; i < windowManagerHost.windows.length; ++i) {
+            if (windowManagerHost.windows[i] && windowManagerHost.windows[i].isPrivate)
+                return true
+        }
+        return false
+    }
+
+    function privateWindowClosed() {
+        Qt.callLater(function () {
+            if (!windowManagerHost.hasPrivateWindow() && windowManagerHost.primary
+                    && windowManagerHost.primary.bridge)
+                windowManagerHost.primary.bridge.releasePrivateProfile()
+        })
+    }
+
+    function newPrivateWindow() {
+        var source = windowManagerHost.primary
+        if (!source || !source.bridge || !source.bridge.privateProfile)
+            return
+        var win = windowManagerHost.windowComponent.createObject(null, {
+            bridge: source.bridge,
+            isPrivate: true,
+            privateProfile: source.bridge.privateProfile,
+            x: source.x + 24,
+            y: source.y + 24,
+            width: source.width,
+            height: source.height,
+            visible: true
+        })
+        if (!win)
+            return
+        var list = windowManagerHost.windows.slice()
+        list.push(win)
+        windowManagerHost.windows = list
+    }
+
     function newWindow() {
         var source = windowManagerHost.primary
         if (!source || !source.bridge)
@@ -58,6 +97,8 @@ QtObject {
     }
 
     function detachTab(source, index, globalX, globalY) {
+        if (source && source.isPrivate)
+            return
         if (!source || index < 0 || index >= source.tabsModel.count)
             return
         if (source.tabsModel.count <= 1)
@@ -92,5 +133,7 @@ QtObject {
             list.splice(index, 1)
             windowManagerHost.windows = list
         }
+        if (window && window.isPrivate)
+            windowManagerHost.privateWindowClosed()
     }
 }

@@ -22,6 +22,8 @@ Window {
     property var windowManager: null
     property var initialView: null
     property var initialSeed: null
+    property bool isPrivate: false
+    property var privateProfile: null
 
     property bool webFullScreen: false
     property bool windowFullScreen: false
@@ -68,7 +70,7 @@ Window {
     function adopt(view, seed) { tabManager.adoptView(view, seed) }
 
     function detachTab(index) {
-        if (!window.windowManager)
+        if (window.isPrivate || !window.windowManager)
             return
         window.windowManager.detachTab(window, index, x + 40, y + 40)
     }
@@ -180,6 +182,8 @@ Window {
         address: tabManager.address
         bridge: window.bridge
         windowRef: window
+        isPrivate: window.isPrivate
+        privateProfile: window.privateProfile
         canPip: window.canPip
         pipActive: pipController.pipView !== null
         swipeView: tabManager.currentView
@@ -223,6 +227,10 @@ Window {
     Shortcut { sequences: ["Ctrl+Q"]; onActivated: if (window.windowManager) window.windowManager.quit() }
     Shortcut { sequences: ["Ctrl+H"]; onActivated: if (window.bridge) window.bridge.hideApp() }
     Shortcut { sequences: ["Ctrl+T"]; onActivated: tabManager.addTab() }
+    Shortcut {
+        sequences: ["Ctrl+Shift+N"]
+        onActivated: if (window.windowManager) window.windowManager.newPrivateWindow()
+    }
     Shortcut { sequences: ["Ctrl+W"]; onActivated: tabManager.closeTab(tabManager.currentIndex) }
     Shortcut { sequences: ["Ctrl+L"]; onActivated: tabManager.focusAddress() }
     Shortcut { sequences: ["Ctrl+,"]; onActivated: tabManager.openAbout("settings") }
@@ -326,7 +334,7 @@ Window {
         pipController.exitPip()
         if (window.windowManager)
             window.windowManager.unregister(window)
-        if (primary)
+        if (primary && !window.isPrivate)
             tabManager.saveSessionState()
     }
 
