@@ -129,7 +129,10 @@ def _match_score(query: str, url: str, title: str, host: str) -> tuple[int, str]
 
 
 def rank_matches(
-    items: list[dict[str, Any]], text: str, limit: int = MAX_SUGGESTIONS
+    items: list[dict[str, Any]],
+    text: str,
+    limit: int = MAX_SUGGESTIONS,
+    source: str = "history",
 ) -> list[dict[str, Any]]:
     query = text.strip().lower()
     if not query:
@@ -165,7 +168,7 @@ def rank_matches(
             "url": url,
             "title": title,
             "icon": str(item.get("icon", "") or ""),
-            "source": "history",
+            "source": source,
             "matched": matched,
         }
         previous = best.get(url)

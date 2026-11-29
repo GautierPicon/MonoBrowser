@@ -18,10 +18,11 @@ ABOUT_HTML_PATH = resource_path("about-pages/version.html")
 NEWTAB_HTML_PATH = resource_path("about-pages/newtab.html")
 SETTINGS_HTML_PATH = resource_path("about-pages/settings.html")
 HISTORY_HTML_PATH = resource_path("about-pages/history.html")
+BOOKMARKS_HTML_PATH = resource_path("about-pages/bookmarks.html")
 ERROR_HTML_PATH = resource_path("about-pages/error.html")
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=6)
 def _read_about(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
@@ -242,12 +243,24 @@ def settings_html(
     return html
 
 
-def _history_rows(items: list[dict[str, Any]]) -> str:
+def _entry_rows(
+    items: list[dict[str, Any]],
+    remove_base: str,
+    remove_label: str,
+    icon_fallback: bool = False,
+) -> str:
     rows: list[str] = []
     for item in items:
         url = str(item.get("url", ""))
         title = str(item.get("title", "")) or url
         icon = str(item.get("icon", "") or "")
+        fallback = ""
+        if icon_fallback:
+            from monobrowser import bookmarks
+
+            sources = bookmarks.icon_sources(url, icon)
+            icon = sources[0] if sources else ""
+            fallback = sources[1] if len(sources) > 1 else ""
         entry_id = str(item.get("id", "") or "")
         ts = item.get("ts")
         when = ""
@@ -260,11 +273,16 @@ def _history_rows(items: list[dict[str, Any]]) -> str:
         monogram = f'<span class="monogram" style="{style}">{letter}</span>'
         icon_html = ""
         if icon:
-            icon_html = (
-                f'<img class="favicon" src="{escape(icon, quote=True)}"'
-                f' loading="lazy" alt="" onerror="this.remove()">'
+            fallback_attr = (
+                f' data-fallback="{escape(fallback, quote=True)}"' if fallback else ""
             )
-        remove_url = utils.INTERNAL_REMOVE_HISTORY_BASE + quote(entry_id, safe="")
+            icon_html = (
+                f'<img class="favicon" src="{escape(icon, quote=True)}"{fallback_attr}'
+                f' loading="lazy" alt=""'
+                f' onerror="var f=this.dataset.fallback;'
+                f' if(f &amp;&amp; this.src!==f) this.src=f; else this.remove()">'
+            )
+        remove_url = remove_base + quote(entry_id, safe="")
         rows.append(
             f'<div class="entry" data-search="{search}">'
             f'<a class="entry-link" href="{escape(url, quote=True)}">'
@@ -274,10 +292,14 @@ def _history_rows(items: list[dict[str, Any]]) -> str:
             f'<span class="time">{escape(when)}</span>'
             f"</a>"
             f'<a class="remove" href="{escape(remove_url, quote=True)}"'
-            f' title="Remove from history" aria-label="Remove from history">×</a>'
+            f' title="{escape(remove_label)}" aria-label="{escape(remove_label)}">×</a>'
             f"</div>"
         )
     return "\n".join(rows)
+
+
+def _history_rows(items: list[dict[str, Any]]) -> str:
+    return _entry_rows(items, utils.INTERNAL_REMOVE_HISTORY_BASE, "Remove from history")
 
 
 def history_html(theme: str = "system") -> str:
@@ -293,6 +315,29 @@ def history_html(theme: str = "system") -> str:
         FAVICON=_mono_data_uri(),
         COUNT=f"{count} {'entry' if count == 1 else 'entries'}",
         ROWS=_history_rows(items),
+        EMPTY_HIDDEN="hidden" if count else "",
+        CLEAR_HIDDEN="" if count else "hidden",
+    )
+
+
+def bookmarks_html(theme: str = "system") -> str:
+    from monobrowser import bookmarks
+
+    effective = _effective_theme(theme)
+    items = bookmarks.entries()
+    count = len(items)
+    return _render(
+        BOOKMARKS_HTML_PATH,
+        THEME_ATTR=_theme_attr(effective),
+        COMMON_CSS=_common_css(effective),
+        FAVICON=_mono_data_uri(),
+        COUNT=f"{count} {'bookmark' if count == 1 else 'bookmarks'}",
+        ROWS=_entry_rows(
+            items,
+            utils.INTERNAL_REMOVE_BOOKMARK_BASE,
+            "Remove bookmark",
+            icon_fallback=True,
+        ),
         EMPTY_HIDDEN="hidden" if count else "",
         CLEAR_HIDDEN="" if count else "hidden",
     )
