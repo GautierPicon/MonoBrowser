@@ -27,11 +27,17 @@ def _read_about(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _render(path: Path, **subs: str) -> str:
-    html = _read_about(path)
+def _render_html(html: str, **subs: str) -> str:
+    css = subs.pop("COMMON_CSS", None)
+    if css is not None:
+        html = html.replace("<head>", "<head>\n<style>" + css + "</style>", 1)
     for key, value in subs.items():
         html = html.replace("{{" + key + "}}", value)
     return html
+
+
+def _render(path: Path, **subs: str) -> str:
+    return _render_html(_read_about(path), **subs)
 
 
 def _common_css(effective: str) -> str:
@@ -238,9 +244,7 @@ def settings_html(
     end = html.find("{{COSMETIC_ROW_END}}")
     if start != -1 and end != -1:
         html = html[:start] + html[end + len("{{COSMETIC_ROW_END}}") :]
-    for key, value in subs.items():
-        html = html.replace("{{" + key + "}}", value)
-    return html
+    return _render_html(html, **subs)
 
 
 def _entry_rows(
